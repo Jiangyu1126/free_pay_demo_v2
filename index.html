@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wegic 2.0 先付费方案 - 原型演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: 700;
+            font-style: italic;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.1);
+            color: #8B5CF6;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .description {
+            background: #f9f9f9;
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 40px;
+            line-height: 1.8;
+            color: #333;
+        }
+
+        .description h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #1a1a1a;
+        }
+
+        .flow-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .flow-list li {
+            counter-increment: step-counter;
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        .flow-list li::before {
+            content: counter(step-counter);
+            background: #8B5CF6;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .page-link {
+            display: block;
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 20px 24px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .page-link:hover::before {
+            left: 100%;
+        }
+
+        .page-link:hover {
+            border-color: #8B5CF6;
+            transform: translateX(8px);
+            box-shadow: 0 4px 16px rgba(139, 92, 246, 0.2);
+        }
+
+        .page-number {
+            display: inline-block;
+            background: #8B5CF6;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 12px;
+        }
+
+        .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .page-desc {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .start-button {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 32px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .start-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #e0e0e0;
+            color: #999;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 32px 24px;
+            }
+
+            .logo {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">wegic</div>
+            <div class="subtitle">Wegic 2.0 先付费方案</div>
+            <div class="badge">原型演示</div>
+        </div>
+
+        <div class="description">
+            <h3>💡 方案核心</h3>
+            <p>用户注册后，通过 AI 对话澄清需求 → 展示匹配案例 → 支付 $1.99/月 → 开始生成网站</p>
+            <br>
+            <p><strong>优势：</strong>未付费用户成本为 $0，付费用户看到完整价值，可验证 MVP 假设</p>
+        </div>
+
+        <h3 style="margin-bottom: 20px; color: #1a1a1a;">📱 完整流程（6个页面）</h3>
+
+        <a href="官网首页原型.html" class="page-link">
+            <div class="page-number">1</div>
+            <div>
+                <div class="page-title">官网首页</div>
+                <div class="page-desc">用户输入简单需求</div>
+            </div>
+        </a>
+
+        <a href="注册登录页面.html" class="page-link">
+            <div class="page-number">2</div>
+            <div>
+                <div class="page-title">注册登录</div>
+                <div class="page-desc">Google/邮箱登录</div>
+            </div>
+        </a>
+
+        <a href="需求澄清对话页面.html" class="page-link">
+            <div class="page-number">3</div>
+            <div>
+                <div class="page-title">需求澄清对话</div>
+                <div class="page-desc">AI 固定对话，5轮澄清需求（打字机效果）</div>
+            </div>
+        </a>
+
+        <a href="注册后展示价值页面.html" class="page-link">
+            <div class="page-number">4</div>
+            <div>
+                <div class="page-title">展示价值</div>
+                <div class="page-desc">展示3个AI案例 + $1.99订阅按钮</div>
+            </div>
+        </a>
+
+        <a href="支付页面.html" class="page-link">
+            <div class="page-number">5</div>
+            <div>
+                <div class="page-title">支付</div>
+                <div class="page-desc">信用卡/Link支付</div>
+            </div>
+        </a>
+
+        <a href="生成界面.html" class="page-link">
+            <div class="page-number">6</div>
+            <div>
+                <div class="page-title">生成界面</div>
+                <div class="page-desc">显示对话历史 + AI生成12个任务</div>
+            </div>
+        </a>
+
+        <a href="官网首页原型.html" class="start-button">
+            🚀 开始体验完整流程
+        </a>
+
+        <div class="footer">
+            Wegic 2.0 产品原型 · 2025
+        </div>
+    </div>
+</body>
+</html>
+
