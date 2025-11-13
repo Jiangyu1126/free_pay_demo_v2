@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wegic - Build Your Site Chat by Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 60px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(26, 26, 26, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 600;
+            font-style: italic;
+            color: white;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 40px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-size: 16px;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: white;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .language-selector {
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .build-button {
+            background: white;
+            color: black;
+            padding: 12px 28px;
+            border-radius: 25px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .build-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .build-button::before {
+            content: 'Y';
+            background: black;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* 主体内容 */
+        .main-content {
+            padding-top: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* 主标题 */
+        .hero-title {
+            font-size: 80px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 60px;
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+
+        .hero-title .highlight {
+            background: linear-gradient(135deg, #ffffff 0%, #cccccc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-title .secondary {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* 欢迎消息 */
+        .welcome-message {
+            background: rgba(50, 50, 50, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 18px 32px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            max-width: 900px;
+            width: 90%;
+            text-align: center;
+        }
+
+        /* 输入区域 */
+        .input-container {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 900px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .input-field {
+            width: 100%;
+            min-height: 100px;
+            padding: 16px 60px 16px 16px;
+            font-size: 16px;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: inherit;
+            color: #666;
+            background: transparent;
+        }
+
+        .input-field::placeholder {
+            color: #999;
+        }
+
+        .send-icon {
+            position: absolute;
+            right: 16px;
+            bottom: 10px;
+            width: 40px;
+            height: 40px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .send-icon:hover {
+            background: #e5e5e5;
+        }
+
+
+        /* 快捷选项 */
+        .quick-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 40px;
+            max-width: 900px;
+        }
+
+        .quick-option {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .quick-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* 滚动提示 */
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }
+
+        .scroll-icon {
+            width: 32px;
+            height: 32px;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 16px 24px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .hero-title {
+                font-size: 48px;
+            }
+
+            .input-container,
+            .welcome-message,
+            .quick-options {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <a href="#" class="logo">wegic</a>
+        
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#template">Template</a></li>
+            <li><a href="#ultra">Wegic Ultra</a></li>
+            <li><a href="#help">Help Center</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+        </ul>
+
+        <div class="nav-right">
+            <select class="language-selector">
+                <option>🌐 EN</option>
+                <option>🌐 中文</option>
+            </select>
+            <button class="build-button">Build Your Site</button>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <main class="main-content">
+        <!-- 主标题 -->
+        <h1 class="hero-title">
+            <span class="secondary">Build Your Site</span><br>
+            <span class="highlight">Chat by Chat</span>
+        </h1>
+
+        <!-- 欢迎消息 -->
+        <div class="welcome-message">
+            👋 Hey! We're Wegic. Chat with us, share your website vision, and we'll build it in 1 minute.
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    class="input-field" 
+                    placeholder="Display my product information to attract visitors to inquire actively."
+                    id="userInput"
+                ></textarea>
+                <div class="send-icon" id="sendButton">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 19V5M5 12l7-7 7 7"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快捷选项 -->
+        <div class="quick-options">
+            <div class="quick-option">🎓 Online education platform</div>
+            <div class="quick-option">🛍️ E-commerce product page</div>
+            <div class="quick-option">🎮 Game community</div>
+            <div class="quick-option">📄 Product display page</div>
+            <div class="quick-option">🎨 Design studio</div>
+        </div>
+
+        <!-- 滚动提示 -->
+        <div class="scroll-hint">
+            <span>SCROLL TO EXPLORE</span>
+            <div class="scroll-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M19 12l-7 7-7-7"/>
+                </svg>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const quickOptions = document.querySelectorAll('.quick-option');
+
+        // 发送功能
+        function handleSend() {
+            const message = userInput.value.trim();
+            if (!message) {
+                alert('Please enter your website vision');
+                return;
+            }
+            console.log('User message:', message);
+            
+            // 保存用户需求到 localStorage
+            localStorage.setItem('userRequest', message);
+            
+            // 跳转到注册登录页面
+            window.location.href = '注册登录页面.html';
+        }
+
+        // 事件监听
+        sendButton.addEventListener('click', handleSend);
+
+        quickOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                userInput.value = option.textContent.trim();
+                userInput.focus();
+            });
+        });
+
+        // 键盘快捷键
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+    </script>
+</body>
+</html>
+

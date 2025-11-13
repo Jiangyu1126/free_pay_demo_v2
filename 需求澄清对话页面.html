@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>与 Kimmy 对话 - Wegic</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-container {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 20px 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* 消息气泡 */
+        .message {
+            display: flex;
+            gap: 12px;
+            opacity: 0;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+            align-self: flex-end;
+        }
+
+        /* 用户消息不显示头像 */
+        .message.user .avatar {
+            display: none;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        .message.ai .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .message.user .message-content {
+            background: #1a73e8;
+            color: white;
+        }
+
+        /* 打字效果 */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: #333;
+            margin-left: 2px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* 列表样式 */
+        .message-content ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+
+        .message-content ol li {
+            margin: 6px 0;
+        }
+
+        .message-content strong {
+            font-weight: 600;
+            color: #1a73e8;
+        }
+
+        /* 底部跳过按钮（可选） */
+        .skip-button {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #e0e0e0;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .skip-button.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .skip-button:hover {
+            background: white;
+            color: #1a73e8;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .message-content {
+                max-width: 85%;
+            }
+
+            .skip-button {
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container" id="chatContainer">
+        <!-- 对话会动态添加到这里 -->
+    </div>
+
+    <button class="skip-button" id="skipButton">跳过对话 →</button>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const skipButton = document.getElementById('skipButton');
+
+        // 对话内容（固定）
+        const conversations = [
+            {
+                type: 'user',
+                text: '帮我做一个网站',
+                delay: 500
+            },
+            {
+                type: 'ai',
+                text: '太好了！让我先了解一下你的想法：\n\n1. <strong>网站类型</strong>：比如个人作品集、公司官网、电商平台、博客、Landing Page...?\n2. <strong>主题/行业</strong>：做什么的？有特定的品牌或产品吗？\n3. <strong>风格偏好</strong>：想要什么感觉 - 简约现代、活力多彩、专业商务，还是其他？\n4. <strong>主要内容</strong>：需要哪些板块？比如首页、关于我们、产品展示、联系方式等\n\n随便聊聊你的想法就好，不用很详细～我会帮你把剩下的补上！🎨',
+                delay: 2000,
+                typing: true
+            },
+            {
+                type: 'user',
+                text: '个人作品集，没有特定品牌，专业风格，只要首页',
+                delay: 3000
+            },
+            {
+                type: 'ai',
+                text: '收到！给你做一个专业风格的个人作品集首页 👍\n\n快速确认几个细节：\n\n1. <strong>你的名字/昵称</strong> 是？\n2. <strong>职业/身份</strong>：比如 UI/UX设计师、前端开发、摄影师、插画师...?\n3. <strong>简短介绍</strong>：一两句话描述自己或展示的作品方向\n4. <strong>需要展示的作品</strong>：大概几个项目？有具体的项目名称吗？\n\n给我这些信息，我马上开始创作！✨',
+                delay: 2500,
+                typing: true
+            },
+            {
+                type: 'user',
+                text: 'WegionX, 全栈工程师，设计稿和项目，十个项目',
+                delay: 3000
+            },
+            {
+                type: 'ai',
+                text: '完美！开始为你打造专业作品集 🚀\n\n让我先为你展示一些类似风格的案例，看看效果...',
+                delay: 2000,
+                typing: true,
+                isLast: true
+            }
+        ];
+
+        // 保存对话历史到 sessionStorage
+        function saveConversationHistory() {
+            const history = conversations.map(conv => ({
+                type: conv.type,
+                text: conv.text
+            }));
+            sessionStorage.setItem('conversationHistory', JSON.stringify(history));
+        }
+
+        // 创建消息元素
+        function createMessage(type, text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            const avatarImg = document.createElement('img');
+            avatarImg.src = type === 'ai' ? '小红.png' : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="40" height="40"%3E%3Ccircle cx="20" cy="20" r="20" fill="%231a73e8"/%3E%3Ctext x="20" y="26" font-size="16" fill="white" text-anchor="middle" font-family="Arial"%3EU%3C/text%3E%3C/svg%3E';
+            avatarImg.alt = type === 'ai' ? 'Kimmy' : 'User';
+            avatar.appendChild(avatarImg);
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            // 处理换行和加粗
+            const formattedText = text
+                .split('\n')
+                .map(line => {
+                    // 处理加粗标记
+                    return line.replace(/<strong>(.*?)<\/strong>/g, '<strong>$1</strong>');
+                })
+                .join('<br>');
+            
+            content.innerHTML = formattedText;
+
+            if (type === 'ai') {
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(content);
+            } else {
+                messageDiv.appendChild(content);
+                messageDiv.appendChild(avatar);
+            }
+
+            return messageDiv;
+        }
+
+        // 打字机效果
+        function typeText(element, text, speed = 30) {
+            return new Promise((resolve) => {
+                let index = 0;
+                const lines = text.split('\n');
+                let currentLine = 0;
+                let currentLineText = '';
+                
+                element.innerHTML = '';
+                
+                function type() {
+                    if (currentLine < lines.length) {
+                        if (index < lines[currentLine].length) {
+                            currentLineText += lines[currentLine][index];
+                            // 处理加粗标记
+                            const formatted = currentLineText.replace(/<strong>(.*?)<\/strong>/g, '<strong>$1</strong>');
+                            element.innerHTML = formatted + '<span class="typing-cursor"></span>';
+                            index++;
+                            setTimeout(type, speed);
+                        } else {
+                            currentLineText += '<br>';
+                            index = 0;
+                            currentLine++;
+                            setTimeout(type, speed);
+                        }
+                    } else {
+                        element.innerHTML = text
+                            .split('\n')
+                            .map(line => line.replace(/<strong>(.*?)<\/strong>/g, '<strong>$1</strong>'))
+                            .join('<br>');
+                        resolve();
+                    }
+                }
+                
+                type();
+            });
+        }
+
+        // 播放对话
+        async function playConversations() {
+            for (let i = 0; i < conversations.length; i++) {
+                const conv = conversations[i];
+                
+                // 等待延迟
+                await new Promise(resolve => setTimeout(resolve, conv.delay));
+                
+                // 创建并添加消息
+                const messageEl = createMessage(conv.type, conv.text);
+                chatContainer.appendChild(messageEl);
+                
+                // 如果是AI消息且需要打字效果
+                if (conv.type === 'ai' && conv.typing) {
+                    const contentEl = messageEl.querySelector('.message-content');
+                    await typeText(contentEl, conv.text, 20);
+                }
+                
+                // 滚动到底部
+                window.scrollTo({
+                    top: document.body.scrollHeight,
+                    behavior: 'smooth'
+                });
+                
+                // 如果是最后一条消息
+                if (conv.isLast) {
+                    // 保存对话历史
+                    saveConversationHistory();
+                    
+                    // 等待2秒后自动跳转
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    window.location.href = '注册后展示价值页面.html';
+                }
+            }
+        }
+
+        // 显示跳过按钮
+        setTimeout(() => {
+            skipButton.classList.add('show');
+        }, 3000);
+
+        // 跳过按钮点击
+        skipButton.addEventListener('click', () => {
+            saveConversationHistory();
+            window.location.href = '注册后展示价值页面.html';
+        });
+
+        // 开始播放对话
+        playConversations();
+    </script>
+</body>
+</html>
+

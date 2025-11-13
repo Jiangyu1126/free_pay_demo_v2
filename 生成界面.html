@@ -1,0 +1,3533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calling Kimmy...</title>
+    <!-- highlight.js 语法高亮 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .message-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 30px;
+            padding-top: 40px;
+            padding-bottom: 40px;
+            transition: transform 0.3s ease;
+        }
+
+        /* 当有任务展开时，增加底部 padding，确保卡片距离 input 40px */
+        body.has-task-expanded .message-container {
+            padding-bottom: calc(172px + 40px);
+        }
+
+        /* 当有任务展开时，向上推消息容器（不包括用户消息） */
+        body.has-task-expanded .status-container {
+            transform: translateY(-100px);
+            transition: transform 0.3s ease;
+        }
+
+        /* 用户消息气泡 - 固定在顶部 */
+        .user-message-bubble {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #000;
+            color: #fff;
+            padding: 20px 24px;
+            border-radius: 16px;
+            max-width: 90%;
+            font-size: 16px;
+            line-height: 1.6;
+            word-break: break-word;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        /* 状态文字容器 */
+        .status-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 12px;
+            padding-left: 0;
+            transition: transform 0.3s ease;
+            align-self: flex-start;
+        }
+
+        /* 系统消息头像 */
+        .system-avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 50%;
+
+            overflow: hidden;
+        }
+
+        .system-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 系统消息内容容器 */
+        .status-content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        /* 状态文字包装器 - 用于定位 status-text 和 main-content */
+        .status-text-wrapper {
+            position: relative;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* 状态文字 */
+        .status-text {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .status-text.show {
+            opacity: 1;
+            position: relative;
+        }
+
+        /* 扫光效果 - 仅用于 "Let me figure this out..." */
+        .status-text.shine {
+            position: relative;
+            color: rgba(0, 0, 0, 0.5);
+        }
+
+        .status-text.shine::before {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                transparent 48%,
+                rgba(255, 255, 255, 0.8) 50%,
+                transparent 52%,
+                transparent 100%
+            );
+            background-size: 200% 100%;
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shineSweep 15s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shineSweep {
+            0% {
+                background-position: 100% 0;
+            }
+            100% {
+                background-position: -100% 0;
+            }
+        }
+
+        /* 思考内容 */
+        .thinking-content {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+            margin-top: 0;
+            line-height: 1.6;
+            opacity: 0;
+            transition: opacity 0.5s ease, margin-top 0.5s ease, height 0.5s ease;
+            word-break: break-word;
+            height: 0;
+            overflow: hidden;
+        }
+
+        .thinking-content.show {
+            opacity: 1;
+            margin-top: 12px;
+            height: auto;
+        }
+
+        /* 暂停提示消息 */
+        .pause-notice {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.5);
+            margin-top: 16px;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .pause-notice.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 正文内容 */
+        .main-content {
+            font-size: 14px;
+            color: #000;
+            max-width: 600px;
+            line-height: 1.6;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            word-break: break-word;
+            white-space: pre-wrap;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .main-content.show {
+            opacity: 1;
+            position: relative;
+        }
+
+        /* "Let me make plans..." 文字包装器 */
+        .plans-text-wrapper {
+            position: relative;
+            width: 100%;
+            margin-top: 32px;
+        }
+
+        /* "Let me make plans..." 文字 */
+        .plans-text {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 0;
+            overflow: hidden;
+        }
+
+        .plans-text.show {
+            opacity: 1;
+            position: relative;
+            height: auto;
+        }
+
+        /* 任务卡片容器 */
+        .todo-card {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid rgb(236, 236, 236);
+            box-sizing: border-box;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.5s ease, transform 0.5s ease, max-width 0.3s ease;
+            overflow: hidden;
+            margin-top: 0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 详情卡片容器（独立视图） */
+        .todo-detail-card {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid rgb(236, 236, 236);
+            box-sizing: border-box;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease, max-width 0.3s ease;
+            overflow: hidden;
+            margin-top: 0;
+            display: none;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .todo-detail-card.show {
+            opacity: 1;
+            transform: translateY(0);
+            display: flex;
+        }
+
+        /* 详情卡片头部（吸顶） */
+        .todo-detail-card-header {
+            position: sticky;
+            top: 0;
+            background: #fff;
+            padding: 16px 16px 16px 24px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .todo-detail-card-header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .todo-detail-card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #000;
+            line-height: 24px;
+        }
+
+        .todo-detail-card-loading {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .todo-detail-card-loading.loading {
+            animation: spin 1s linear infinite;
+        }
+
+        .todo-detail-card-loading svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .todo-detail-card-hide-btn {
+            margin-left: auto;
+            display: flex;
+            height: 40px;
+            padding: 0 32px 2px 32px;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            border-radius: 8px var(--S, 8px) 8px 8px;
+            background: #FFF;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 1px 0 rgba(0, 0, 0, 0.06), 0 20px 20px 0 rgba(0, 0, 0, 0.01) inset, 0 -2px 1px 1px rgba(0, 0, 0, 0.06) inset, 0 1px 4px 1px rgba(255, 255, 255, 0.20) inset, 0 -1px 1px 0 rgba(255, 255, 255, 0.20) inset, 0 1px 0 0 #FFF inset;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #000;
+            line-height: 24px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .todo-detail-card-hide-btn:hover {
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        /* 详情卡片内容 */
+        .todo-detail-card-content {
+            padding: 16px 16px 16px 24px;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+        }
+
+        .todo-detail-card-content::after {
+            content: '';
+            position: absolute;
+            left: 32px;
+            top: 0;
+            width: 1px;
+            height: var(--detail-line-height, 0px);
+            background: rgba(0, 0, 0, 0.08);
+            z-index: 0;
+            transition: height 0.3s ease;
+        }
+
+        /* 详情内容项 */
+        .detail-item {
+            margin-bottom: 16px;
+            padding-left: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .detail-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-item-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .detail-item-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            opacity: 0.5;
+        }
+
+        .detail-item-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            line-height: 24px;
+        }
+
+        .detail-item-content {
+            margin-top: 8px;
+        }
+
+        /* Think for 3s - 可展开 */
+        .detail-think-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .detail-item.expanded .detail-think-content {
+            max-height: 500px;
+        }
+
+        .detail-think-text {
+            font-size: 14px;
+            line-height: 24px;
+            color: rgba(0, 0, 0, 0.7);
+        }
+
+        /* 代码块 */
+        .detail-code-block {
+            width: 100%;
+            max-width: 530px;
+            height: 115px;
+            background: #f7f6f5;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+            line-height: 18px;
+            color: #000;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .detail-code-block code {
+            background: transparent;
+            padding: 0;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+        }
+        
+        .detail-code-block pre {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+        }
+
+        /* 链接列表 */
+        .detail-links {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .detail-link {
+            color: #0066cc;
+            text-decoration: none;
+            font-size: 14px;
+            line-height: 24px;
+            transition: color 0.2s ease;
+        }
+
+        .detail-link:hover {
+            color: #0052a3;
+            text-decoration: underline;
+        }
+
+        /* 图片网格 */
+        .detail-images-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .detail-image-item {
+            width: 100%;
+            aspect-ratio: 1;
+            background: #f7f6f5;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .detail-image-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .detail-image-placeholder::after {
+            display: none; /* 使用内部元素替代 */
+        }
+
+        .detail-image-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .detail-image-placeholder .todo-task-icon {
+            filter: brightness(0) invert(1); /* 白色图标 */
+        }
+        
+        .detail-image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .detail-image-item img.loaded {
+            opacity: 1;
+        }
+
+        /* 视频网格 */
+        .detail-videos-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .detail-video-item {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #FBFBFB; /* 与卡片背景色一致 */
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .detail-video-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .detail-video-placeholder::after {
+            display: none; /* 使用内部元素替代 */
+        }
+
+        .detail-video-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .detail-video-placeholder .todo-task-icon {
+            filter: brightness(0) invert(1); /* 白色图标 */
+        }
+        
+        .detail-video-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            /* 让视频适应背景色 */
+            mix-blend-mode: overlay;
+        }
+        
+        .detail-video-item video.loaded {
+            opacity: 1;
+        }
+
+        .detail-video-play {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .detail-video-play::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border-left: 12px solid #000;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            margin-left: 3px;
+        }
+
+        .todo-card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 卡片顶部区域 */
+        .todo-header {
+            background-color: #FBFBFB;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .todo-header-left {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            opacity: 0.5;
+        }
+
+        /* 展开状态下的简化头部 */
+        .todo-header-expanded {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .todo-card.has-task-expanded .todo-header-expanded {
+            display: flex;
+        }
+
+        .todo-card.has-task-expanded .todo-header-left,
+        .todo-card.has-task-expanded .animation-icon {
+            display: none;
+        }
+
+        .todo-header-loading {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .todo-header-loading.loading {
+            animation: spin 1s linear infinite;
+        }
+
+        .todo-header-loading svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .todo-header-task-name {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 600;
+            color: #000;
+            line-height: 24px;
+        }
+
+        .todo-header-hide-btn {
+            background: rgba(0, 0, 0, 0.04);
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #000;
+            cursor: pointer;
+            height: 32px;
+        }
+
+        .todo-header-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 0;
+        }
+
+        .todo-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(0, 0, 0, 0.5);
+            line-height: 24px;
+        }
+
+        .todo-arrow {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+            display: none; /* 初始状态隐藏 */
+        }
+
+        /* 开始干活后显示箭头 */
+        .todo-card.has-work-started .todo-arrow {
+            display: block;
+        }
+
+        .todo-card.collapsed .todo-arrow {
+            transform: rotate(0deg);
+        }
+
+        .todo-card.expanded .todo-arrow {
+            transform: rotate(180deg);
+        }
+
+        .todo-progress {
+            font-size: 32px;
+            font-weight: 400;
+            color: rgba(0, 0, 0, 0.5);
+            line-height: normal;
+            margin-top: 4px;
+        }
+
+        .animation-icon {
+            width: 100px;
+            height: 100px;
+            background: #FBFBFB; /* 与卡片头部背景色一致 */
+            border-radius: 16px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .animation-icon video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            /* 让视频适应背景色 */
+            mix-blend-mode: multiply;
+        }
+
+        .animation-icon video.active {
+            opacity: 1;
+        }
+
+        /* 卡片内容区域 */
+        .todo-content {
+            padding: 0 24px 24px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease, padding 0.5s ease, opacity 0.5s ease, transform 0.5s ease;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .todo-card.expanded .todo-content {
+            max-height: none; /* 由 JavaScript 动态设置 */
+            padding: 0 24px 24px;
+            overflow-y: auto;
+            flex: 1;
+            scroll-behavior: smooth;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 任务列表淡出过渡 */
+        .todo-content.fade-out {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        /* 当有任务展开时，隐藏其他任务项 */
+        .todo-content.has-expanded .todo-task:not(.expanded) {
+            display: none;
+        }
+
+        /* 展开任务时，隐藏任务行（避免任务名重复） */
+        .todo-task.expanded .todo-task-row {
+            display: none;
+        }
+
+        /* 展开任务时，调整详情区域的 padding */
+        .todo-task.expanded .todo-task-detail {
+            padding-top: 16px;
+            margin-top: 0;
+        }
+
+        /* 任务项 */
+        .todo-task {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            margin: 0 -8px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+            opacity: 0;
+            transform: translateY(-5px);
+            animation: taskAppear 0.3s ease forwards;
+        }
+
+        .todo-task-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 8px;
+        }
+
+        @keyframes taskAppear {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .todo-task:hover .todo-task-row {
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        .todo-task-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .todo-task-icon.loading {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .todo-task-name {
+            flex: 1;
+            font-size: 15px;
+            color: rgba(0, 0, 0, 0.5);
+            line-height: 24px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .todo-task-name.active {
+            font-weight: 600;
+            color: #000;
+        }
+
+        .todo-task-view-btn {
+            background: rgba(0, 0, 0, 0.04);
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #000;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            display: none;
+        }
+
+        .todo-task:hover .todo-task-view-btn.show-on-hover {
+            display: flex;
+            opacity: 1;
+        }
+
+        .todo-task-view-btn.always-visible {
+            display: flex !important;
+            opacity: 1;
+        }
+        
+        .todo-task-view-btn.always-visible.hidden {
+            display: none !important;
+        }
+
+        /* 任务项详情展开区域 */
+        .todo-task-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            padding: 0 8px;
+        }
+
+        .todo-task.expanded .todo-task-detail {
+            max-height: 2000px;
+            padding: 16px 8px;
+            border-top: 1px solid rgba(0, 0, 0, 0.04);
+            margin-top: 0;
+        }
+
+        .todo-task-detail-content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 收起状态 */
+        .todo-collapsed-content {
+            padding: 0 24px;
+            display: none;
+            flex-direction: column;
+            gap: 0;
+            flex-shrink: 0;
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .todo-card.collapsed .todo-collapsed-content {
+            display: flex;
+        }
+
+        .todo-card.collapsed .todo-content {
+            display: none;
+        }
+
+        /* 展开状态下也显示 View Details 按钮（如果已开始干活） */
+        .todo-card.expanded.has-work-started .todo-collapsed-content {
+            display: flex;
+            flex-direction: column;
+            padding: 0 24px;
+            flex-shrink: 0;
+        }
+
+        .todo-card.expanded.has-work-started .todo-collapsed-task-list {
+            display: none; /* 展开状态下隐藏收起状态的任务列表 */
+        }
+
+        /* 收起状态的任务列表容器 */
+        .todo-collapsed-task-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            margin-top: 8px;
+            padding-bottom: 0;
+            max-height: calc(7 * 40px); /* 最多显示7条任务的高度 */
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        /* View Details 按钮 */
+        .todo-view-details-btn {
+            display: none; /* 默认隐藏 */
+        }
+
+        /* 只有开始干活后才显示 View Details 按钮 */
+        .todo-card.has-work-started .todo-view-details-btn {
+            display: flex;
+            height: 40px;
+            padding: 10px 0px 12px 0px;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            align-self: stretch;
+            border-radius: 8px 8px 8px 8px;
+            background: #FFF;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 1px 0 rgba(0, 0, 0, 0.06), 0 20px 20px 0 rgba(0, 0, 0, 0.01) inset, 0 -2px 1px 1px rgba(0, 0, 0, 0.06) inset, 0 1px 4px 1px rgba(255, 255, 255, 0.20) inset, 0 -1px 1px 0 rgba(255, 255, 255, 0.20) inset, 0 1px 0 0 #FFF inset;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #000;
+            line-height: 24px;
+            margin: 4px 0px 24px 0px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .todo-view-details-btn:hover {
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        /* 收起状态隐藏 View Details 按钮 */
+        .todo-card.expanded.has-work-started .todo-view-details-btn {
+            display: flex; /* 展开状态下也显示 View Details 按钮（如果已开始干活） */
+        }
+
+        /* 已完成的任务样式 */
+        .todo-task.completed {
+            opacity: 0.5;
+        }
+
+        .todo-task.completed .todo-task-name {
+            text-decoration: line-through;
+            color: rgba(0, 0, 0, 0.5);
+        }
+
+        /* 任务详情页面 */
+        .todo-detail-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 60px;
+            padding-bottom: 60px;
+            overflow-y: auto;
+        }
+
+        .todo-detail-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .todo-detail-container {
+            width: 560px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid rgb(236, 236, 236);
+            box-sizing: border-box;
+            max-height: 600px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .todo-detail-header {
+            position: sticky;
+            top: 0;
+            background: white;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            padding: 16px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .todo-detail-content {
+            padding: 16px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .todo-detail-loading {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .todo-detail-loading.loading {
+            animation: spin 1s linear infinite;
+        }
+        
+        .todo-detail-loading svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .todo-detail-title {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 600;
+            color: #000;
+            line-height: 24px;
+        }
+
+        .todo-detail-hide-btn {
+            background: rgba(0, 0, 0, 0.04);
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #000;
+            cursor: pointer;
+            height: 32px;
+        }
+
+        .todo-detail-item {
+            margin-bottom: 16px;
+        }
+
+        .todo-detail-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .todo-detail-text {
+            font-size: 14px;
+            line-height: 24px;
+            color: #000;
+            margin-top: 8px;
+            white-space: pre-wrap;
+        }
+
+        .todo-detail-code {
+            background: #fbfbfb;
+            border: 1px solid #ebebeb;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 8px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            line-height: 20px;
+            color: #000;
+            overflow-x: auto;
+        }
+
+        .todo-detail-images {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .todo-detail-image {
+            width: 80px;
+            height: 80px;
+            background: #2a2a2a;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .todo-detail-image-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .todo-detail-image-placeholder .todo-task-icon {
+            filter: brightness(0) invert(1); /* 白色图标 */
+        }
+
+        .todo-detail-video {
+            width: 200px;
+            height: 112px;
+            background: #FBFBFB; /* 与卡片背景色一致 */
+            border-radius: 12px;
+            margin-top: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .todo-detail-video-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .todo-detail-video-placeholder .todo-task-icon {
+            filter: brightness(0) invert(1); /* 白色图标 */
+        }
+
+        .todo-detail-video-play {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .todo-detail-video-play::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border-left: 10px solid #000;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            margin-left: 2px;
+        }
+
+        /* 底部输入框（仅显示，不可交互） */
+        .input-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 0 20px;
+        }
+
+        .chat-input-wrapper {
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+            border: none;
+            overflow: hidden;
+            border: #0000001b 1px solid;
+            position: relative;
+        }
+
+        /* 图片预览区域 */
+        .image-preview-container {
+            padding: 12px 12px 0 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .image-preview-container:empty {
+            display: none;
+        }
+
+        .image-preview-item {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #EBEBEB;
+            flex-shrink: 0;
+            border: 0.5px solid rgba(0, 0, 0, 0.10);
+        }
+
+        .image-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 加载中状态 */
+        .image-preview-item.loading {
+            position: relative;
+        }
+
+        .image-preview-item.loading::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .image-loading-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 16px;
+            height: 16px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-loading-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .image-loading-icon.loading {
+            animation: spin 1s linear infinite;
+        }
+
+        /* 删除按钮 */
+        .image-remove-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        .image-remove-btn:hover {
+            opacity: 1;
+            cursor: pointer;
+        }
+
+        .image-remove-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .chat-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            padding: 12px;
+            font-size: 16px;
+            resize: none;
+            min-height: 80px;
+            font-family: inherit;
+            background: white;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .chat-input.has-images {
+            padding-top: 12px;
+        }
+
+        .chat-input::placeholder {
+            color: #999;
+        }
+
+        .chat-input-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-top: none;
+        }
+
+        .attachment-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .attachment-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .attachment-btn:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        .attachment-btn img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+        }
+
+        .send-btn {
+            display: flex;
+            width: 40px;
+            height: 40px;
+            padding: 8px;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            aspect-ratio: 1/1;
+            border: none;
+            border-radius: 8px;
+            background: #FFF;
+            box-shadow: 0 20px 20px 0 rgba(0, 0, 0, 0.01) inset, 0 0 0 1px rgba(0, 0, 0, 0.06);
+            pointer-events: none;
+            opacity: 0.5;
+            transition: all 0.2s;
+        }
+
+        .send-btn.is-active {
+            background: var(--White---white-10, #FFF);
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 1px 0 rgba(0, 0, 0, 0.20), 0 1px 0 0 #FFF inset, 0 -1px 1px 0 rgba(255, 255, 255, 0.20) inset, 0 1px 4px 1px rgba(255, 255, 255, 0.20) inset, 0 -2px 1px 1px rgba(0, 0, 0, 0.06) inset, 0 20px 20px 0 rgba(0, 0, 0, 0.02) inset;
+            opacity: 1;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .send-btn.is-active:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        .send-btn img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+        }
+
+        @media (max-width: 768px) {
+            .message-container {
+                padding-top: 40px;
+            }
+
+            .user-message-bubble {
+                font-size: 14px;
+                padding: 16px 20px;
+            }
+
+            .status-text {
+                font-size: 14px;
+            }
+
+            .thinking-content {
+                font-size: 14px;
+            }
+
+            .main-content {
+                font-size: 14px;
+            }
+
+            .chat-input {
+                font-size: 14px;
+                padding: 12px;
+                min-height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="message-container">
+        <div id="conversationHistory">
+            <!-- 对话历史将显示在这里 -->
+        </div>
+        <div class="status-container">
+            <div class="system-avatar">
+                <img src="小红.png" alt="Kimmy Avatar">
+            </div>
+            <div class="status-content-wrapper">
+                <div class="status-text-wrapper">
+                    <div class="status-text" id="statusText">Calling Kimmy...</div>
+                    <div class="main-content" id="mainContent"></div>
+                </div>
+                <div class="thinking-content" id="thinkingContent"></div>
+                <div class="plans-text-wrapper" style="position: relative; width: 100%; margin-top: 32px;">
+                    <div class="plans-text" id="plansText"></div>
+                    <div class="todo-card" id="todoCard">
+                    <div class="todo-header">
+                        <div class="todo-header-left">
+                            <div class="todo-header-top">
+                                <span class="todo-label">Todos</span>
+                                <svg class="todo-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M4 6L8 10L12 6" stroke="rgba(0,0,0,0.5)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                            <div class="todo-progress" id="todoProgress">0/12</div>
+                        </div>
+                        <div class="animation-icon">
+                            <video src="public/animation1.mp4" autoplay muted playsinline class="active" id="animation1"></video>
+                            <video src="public/animation2.mp4" muted playsinline id="animation2"></video>
+                        </div>
+                        <div class="todo-header-expanded">
+                            <div class="todo-task-icon loading">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>
+                            </div>
+                            <span class="todo-header-task-name" id="todoHeaderTaskName"></span>
+                            <button class="todo-header-hide-btn" id="todoHeaderHideBtn">Hide</button>
+                        </div>
+                    </div>
+                    <div class="todo-content" id="todoContent">
+                        <!-- 任务列表将动态添加 -->
+                    </div>
+                    <div class="todo-collapsed-content" id="todoCollapsedContent">
+                        <div class="todo-collapsed-task-list" id="todoCollapsedTaskList">
+                            <!-- 收起状态的任务列表将动态添加 -->
+                        </div>
+                        <button class="todo-view-details-btn" id="todoViewDetailsBtn">View Details</button>
+                        </div>
+                    </div>
+                <!-- 详情卡片（独立视图） -->
+                <div class="todo-detail-card" id="todoDetailCard">
+                    <div class="todo-detail-card-header">
+                        <div class="todo-detail-card-header-left">
+                            <div class="todo-task-icon loading">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>
+                            </div>
+                            <span class="todo-detail-card-title">Details</span>
+            </div>
+                        <button class="todo-detail-card-hide-btn" id="todoDetailCardHideBtn">Hide</button>
+                    </div>
+                    <div class="todo-detail-card-content" id="todoDetailCardContent">
+                        <!-- 详情内容将动态添加 -->
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+        <div class="todo-detail-overlay" id="todoDetailOverlay">
+            <div class="todo-detail-container">
+                <div class="todo-detail-header">
+                    <div class="todo-task-icon loading">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <span class="todo-detail-title" id="todoDetailTitle"></span>
+                    <button class="todo-detail-hide-btn" id="todoDetailHideBtn">Hide</button>
+                </div>
+                <div class="todo-detail-content" id="todoDetailContent">
+                    <!-- 详情内容将动态添加 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-container">
+        <div class="chat-input-wrapper">
+            <div class="image-preview-container" id="imagePreviewContainer"></div>
+            <textarea 
+                class="chat-input" 
+                id="userInput"
+                placeholder="Say what you want and Kimmy will surprise you"
+                rows="1"
+            ></textarea>
+            <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+            <div class="chat-input-footer">
+                <div class="attachment-buttons">
+                    <button class="attachment-btn" id="imageBtn" title="添加图片">
+                        <img src="public/image.svg" alt="图片">
+                    </button>
+                </div>
+                <button class="send-btn" id="sendBtn" title="暂停">
+                    <img src="public/send.svg" alt="发送" id="sendBtnIcon">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音频元素 -->
+    <audio id="doneSound" src="public/done.wav" preload="auto"></audio>
+
+    <script>
+        // 从 sessionStorage 获取对话历史并显示
+        const conversationHistory = JSON.parse(sessionStorage.getItem('conversationHistory')) || [
+            { type: 'user', text: '帮我做一个网站' },
+            { type: 'ai', text: '太好了！让我先了解一下你的想法...' },
+            { type: 'user', text: '个人作品集，专业风格，只要首页' },
+            { type: 'ai', text: '收到！快速确认几个细节...' },
+            { type: 'user', text: 'WegionX, 全栈工程师，设计稿和项目，十个项目' }
+        ];
+        
+        const historyContainer = document.getElementById('conversationHistory');
+        
+        // 渲染对话历史
+        conversationHistory.forEach((conv, index) => {
+            const messageDiv = document.createElement('div');
+            // 使用新的 class，不继承 sticky 定位
+            messageDiv.className = 'history-message-bubble';
+            messageDiv.style.marginBottom = '16px';
+            messageDiv.style.padding = '20px 24px';
+            messageDiv.style.borderRadius = '16px';
+            messageDiv.style.maxWidth = '90%';
+            messageDiv.style.fontSize = '16px';
+            messageDiv.style.lineHeight = '1.6';
+            messageDiv.style.wordBreak = 'break-word';
+            messageDiv.style.position = 'relative'; // 关键：使用 relative 而非 sticky
+            
+            if (conv.type === 'ai') {
+                messageDiv.style.background = 'white';
+                messageDiv.style.color = '#333';
+                messageDiv.style.alignSelf = 'flex-start';
+                messageDiv.style.marginLeft = '0';
+                messageDiv.style.marginRight = 'auto';
+                messageDiv.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.08)';
+            } else {
+                messageDiv.style.background = '#000';
+                messageDiv.style.color = '#fff';
+                messageDiv.style.alignSelf = 'flex-end';
+                messageDiv.style.marginLeft = 'auto';
+                messageDiv.style.marginRight = '0';
+                messageDiv.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.1)';
+            }
+            
+            messageDiv.textContent = conv.text;
+            historyContainer.appendChild(messageDiv);
+        });
+
+        // 获取元素引用
+        const statusText = document.getElementById('statusText');
+        const thinkingContent = document.getElementById('thinkingContent');
+        const mainContent = document.getElementById('mainContent');
+        const plansText = document.getElementById('plansText');
+        const todoCard = document.getElementById('todoCard');
+        const todoProgress = document.getElementById('todoProgress');
+        const todoContent = document.getElementById('todoContent');
+        const todoCurrentTaskName = document.getElementById('todoCurrentTaskName');
+        const todoCollapsedViewBtn = document.getElementById('todoCollapsedViewBtn');
+        const todoDetailOverlay = document.getElementById('todoDetailOverlay');
+        const todoDetailTitle = document.getElementById('todoDetailTitle');
+        const todoDetailContent = document.getElementById('todoDetailContent');
+        const todoDetailHideBtn = document.getElementById('todoDetailHideBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendBtnIcon = document.getElementById('sendBtnIcon');
+        const imageBtn = document.getElementById('imageBtn');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const userInputTextarea = document.getElementById('userInput');
+        const doneSound = document.getElementById('doneSound');
+        
+        // 系统输出状态
+        let isSystemOutputting = false;
+        let isPaused = false;
+        let currentTypewriterTimer = null; // 当前打字机效果的定时器
+        let currentInteractionPromise = null; // 当前交互流程的 Promise
+        
+        // 存储上传的图片数据
+        let uploadedImages = [];
+        
+        // 详情内容流式输出相关
+        let taskStartTime = null; // 任务开始时间
+        let detailContentInterval = null; // 详情内容更新定时器
+        let detailContentIndex = 0; // 当前详情内容索引
+        let detailContentItems = []; // 详情内容项配置
+        
+        // 更新输入框样式（当有图片时）
+        function updateInputStyle() {
+            if (uploadedImages.length > 0) {
+                userInputTextarea.classList.add('has-images');
+            } else {
+                userInputTextarea.classList.remove('has-images');
+            }
+        }
+        
+        // 创建图片预览项
+        function createImagePreview(file, index, isLoaded = false) {
+            const item = document.createElement('div');
+            item.className = 'image-preview-item';
+            item.dataset.index = index;
+            
+            if (!isLoaded) {
+                // 上传中状态
+                item.classList.add('loading');
+                const loadingContainer = document.createElement('div');
+                loadingContainer.className = 'image-loading-container';
+                const loadingIcon = document.createElement('div');
+                loadingIcon.className = 'todo-task-icon loading';
+                loadingIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>';
+                loadingContainer.appendChild(loadingIcon);
+                item.appendChild(loadingContainer);
+            } else {
+                // 已完成状态
+                const img = document.createElement('img');
+                img.src = file.preview || URL.createObjectURL(file);
+                item.appendChild(img);
+                
+                // 添加删除按钮
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'image-remove-btn';
+                removeBtn.title = '删除';
+                const removeIcon = document.createElement('img');
+                removeIcon.src = 'public/remove.svg';
+                removeIcon.alt = '删除';
+                removeBtn.appendChild(removeIcon);
+                
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeImage(index);
+                });
+                
+                item.appendChild(removeBtn);
+            }
+            
+            return item;
+        }
+        
+        // 移除图片
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            renderImagePreviews();
+            updateInputStyle();
+            // 更新发送按钮状态
+            updateSendButtonState();
+        }
+        
+        // 渲染图片预览
+        function renderImagePreviews() {
+            imagePreviewContainer.innerHTML = '';
+            
+            if (uploadedImages.length === 0) {
+                updateInputStyle();
+                return;
+            }
+            
+            uploadedImages.forEach((fileData, index) => {
+                const item = createImagePreview(fileData.file, index, fileData.loaded);
+                imagePreviewContainer.appendChild(item);
+            });
+            
+            updateInputStyle();
+        }
+        
+        // 处理文件选择
+        if (imageBtn && fileInput) {
+            imageBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files);
+                
+                files.forEach((file) => {
+                    if (file.type.startsWith('image/')) {
+                        const fileData = {
+                            file: file,
+                            loaded: false
+                        };
+                        uploadedImages.push(fileData);
+                        
+                        // 创建预览项（加载中状态）
+                        renderImagePreviews();
+                        
+                        // 模拟上传过程
+                        setTimeout(() => {
+                            fileData.loaded = true;
+                            renderImagePreviews();
+                        }, 1500);
+                    }
+                });
+                
+                // 清空文件选择，允许重复选择同一文件
+                fileInput.value = '';
+                
+                // 聚焦到输入框
+                if (userInputTextarea) {
+                    userInputTextarea.focus();
+                }
+                
+                // 更新发送按钮状态
+                updateSendButtonState();
+            });
+        }
+        
+        // 自动调整文本框高度
+        if (userInputTextarea) {
+            userInputTextarea.addEventListener('input', function() {
+                this.style.height = '0px';
+                const nextHeight = Math.min(this.scrollHeight, 200);
+                this.style.height = Math.max(nextHeight, 80) + 'px';
+                // 更新发送按钮状态
+                updateSendButtonState();
+                // 保存用户输入到 sessionStorage
+                if (this.value.trim()) {
+                    sessionStorage.setItem('userInput', this.value);
+                }
+            });
+        }
+
+        // 工具图标映射
+        const toolIcons = {
+            'search': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.57227 7.31288C1.57227 10.4834 4.14243 13.0535 7.31288 13.0535C8.56311 13.0535 9.72 12.6538 10.6628 11.9753L12.8434 14.156C13.0113 14.3239 13.2441 14.4285 13.5004 14.4285C14.013 14.4285 14.4285 14.013 14.4285 13.5004C14.4285 13.2441 14.3246 13.012 14.1567 12.8441L11.9753 10.6628C12.6538 9.72 13.0535 8.56311 13.0535 7.31288C13.0535 4.14244 10.4833 1.57227 7.31288 1.57227C4.14243 1.57227 1.57227 4.14244 1.57227 7.31288ZM11.1973 7.31288C11.1973 9.45816 9.45816 11.1973 7.31288 11.1973C5.16759 11.1973 3.4285 9.45816 3.4285 7.31288C3.4285 5.1676 5.16759 3.42851 7.31288 3.42851C9.45816 3.42851 11.1973 5.1676 11.1973 7.31288Z" fill="black" fill-opacity="0.5"/></svg>',
+            'document': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.49961 0.599609H10.4996C12.6535 0.599609 14.3996 2.3457 14.3996 4.49961V10.9996C14.3996 13.1535 12.6535 14.8996 10.4996 14.8996H5.49961C3.3457 14.8996 1.59961 13.1535 1.59961 10.9996V4.49961C1.59961 2.3457 3.3457 0.599609 5.49961 0.599609ZM5.49961 2.39961C4.33981 2.39961 3.39961 3.33981 3.39961 4.49961V10.9996C3.39961 12.1594 4.33981 13.0996 5.49961 13.0996H10.4996C11.6594 13.0996 12.5996 12.1594 12.5996 10.9996V4.49961C12.5996 3.33981 11.6594 2.39961 10.4996 2.39961H5.49961ZM5.09961 5.23491C5.09961 5.73197 5.50255 6.13491 5.99961 6.13491H9.99961C10.4966 6.13491 10.8996 5.73197 10.8996 5.23491C10.8996 4.73785 10.4966 4.33491 9.99961 4.33491H5.99961C5.50255 4.33491 5.09961 4.73785 5.09961 5.23491ZM5.99961 9.19501C5.50255 9.19501 5.09961 8.79207 5.09961 8.29501C5.09961 7.79795 5.50255 7.39501 5.99961 7.39501H7.99961C8.49667 7.39501 8.89961 7.79795 8.89961 8.29501C8.89961 8.79207 8.49667 9.19501 7.99961 9.19501H5.99961Z" fill="black" fill-opacity="0.5"/></svg>',
+            'design': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M13.5544 2.53367L13.3949 2.37426C12.3178 1.29712 10.5714 1.29712 9.49429 2.37426L2.37132 9.49731C1.85407 10.0146 1.56348 10.7161 1.56348 11.4476V13.4652C1.56348 13.9623 1.96642 14.3652 2.46347 14.3652H4.48104C5.21255 14.3652 5.9141 14.0746 6.43136 13.5574L13.5544 6.43434C14.6315 5.3572 14.6315 3.61081 13.5544 2.53367ZM10.7671 3.64706C11.1413 3.27287 11.748 3.27287 12.1221 3.64706L12.2815 3.80646C12.6558 4.18066 12.6558 4.78735 12.2815 5.16154L5.15857 12.2846C4.97888 12.4643 4.73516 12.5652 4.48104 12.5652H3.36346V11.4476C3.36346 11.1935 3.46441 10.9498 3.64411 10.7701L10.7671 3.64706ZM10.1231 12.5653H13.5361C14.0331 12.5653 14.4362 12.9682 14.4362 13.4653C14.4362 13.9623 14.0332 14.3653 13.5362 14.3653H10.1231C9.62608 14.3653 9.22314 13.9623 9.22314 13.4653C9.22314 12.9682 9.62608 12.5653 10.1231 12.5653Z" fill="black" fill-opacity="0.5"/></svg>',
+            '3d': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_4378_25829)"><path d="M8.0001 14.2868C11.5091 14.2868 14.3537 11.4725 14.3537 8.00079C14.3537 4.52915 11.5091 1.71484 8.0001 1.71484M8.0001 14.2868C4.4911 14.2868 1.64648 11.4725 1.64648 8.00079C1.64648 4.52915 4.4911 1.71484 8.0001 1.71484M8.0001 14.2868C6.38786 14.2868 5.08087 11.4725 5.08087 8.00079C5.08087 4.52915 6.38786 1.71484 8.0001 1.71484M8.0001 14.2868C9.61235 14.2868 10.9193 11.4725 10.9193 8.00079C10.9193 4.52915 9.61235 1.71484 8.0001 1.71484M14.182 8.00079H1.8182" stroke="black" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="square"/></g><defs><clipPath id="clip0_4378_25829"><rect width="16" height="16" fill="white"/></clipPath></defs></svg>',
+            'view': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M14.9079 6.61713C15.4467 7.46047 15.4467 8.53997 14.9079 9.38331C14.0461 10.7322 13.0054 11.7703 11.7859 12.4978C10.5911 13.2106 9.32906 13.5669 7.99974 13.5669C6.67041 13.5669 5.40836 13.2106 4.21358 12.4979C2.99408 11.7704 1.95343 10.7322 1.09163 9.38339C0.552791 8.54005 0.552791 7.46054 1.09163 6.6172C1.95343 5.26841 2.99408 4.23026 4.21358 3.50274C5.40835 2.78999 6.6704 2.4336 7.99972 2.43359C9.32906 2.43359 10.5911 2.78995 11.7859 3.50269C13.0054 4.23019 14.0461 5.26834 14.9079 6.61713ZM13.3911 7.58628C12.682 6.47658 11.8396 5.63066 10.8638 5.04852C9.95298 4.50523 8.99832 4.23359 7.99974 4.23359C7.00116 4.2336 6.0465 4.50526 5.13576 5.04856C4.15992 5.63072 3.31748 6.47665 2.60845 7.58635C2.44719 7.83875 2.44719 8.16183 2.60845 8.41424C3.31748 9.52394 4.15991 10.3699 5.13575 10.952C6.04649 11.4953 7.00114 11.767 7.99972 11.767C8.99831 11.767 9.95297 11.4953 10.8637 10.952C11.8396 10.3698 12.682 9.52387 13.3911 8.41416C13.5523 8.16176 13.5523 7.83868 13.3911 7.58628ZM10.8998 8.00026C10.8998 9.60188 9.60136 10.9003 7.99973 10.9003C6.3981 10.9003 5.09973 9.60188 5.09973 8.00026C5.09973 6.39863 6.3981 5.10026 7.99973 5.10026C9.60136 5.10026 10.8998 6.39863 10.8998 8.00026ZM9.09973 8.00026C9.09973 7.39274 8.60724 6.90026 7.99973 6.90026C7.39222 6.90026 6.89973 7.39274 6.89973 8.00026C6.89973 8.60777 7.39222 9.10026 7.99973 9.10026C8.60724 9.10026 9.09973 8.60777 9.09973 8.00026Z" fill="black" fill-opacity="0.5"/></svg>',
+            'image': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.18879 1.00977C2.42983 1.00977 1.00391 2.43569 1.00391 4.19465V11.811C1.00391 13.5699 2.42983 14.9958 4.18879 14.9958H11.8051C13.564 14.9958 14.9899 13.5699 14.9899 11.811V4.19465C14.9899 2.43569 13.564 1.00977 11.8051 1.00977H4.18879ZM7.20247 8.98205C5.99329 7.77287 4.05372 7.73923 2.80391 8.88115V4.19465C2.80391 3.4298 3.42394 2.80977 4.18879 2.80977H11.8051C12.5699 2.80977 13.1899 3.4298 13.1899 4.19465V11.811C13.1899 12.5758 12.5699 13.1958 11.8051 13.1958H11.4162L7.20247 8.98205ZM11.8433 5.84517C11.8433 6.6736 11.1717 7.34517 10.3433 7.34517C9.51488 7.34517 8.84331 6.6736 8.84331 5.84517C8.84331 5.01674 9.51488 4.34517 10.3433 4.34517C11.1717 4.34517 11.8433 5.01674 11.8433 5.84517ZM2.80391 11.811V11.1221L3.87116 10.1548C4.41199 9.61401 5.48885 9.81401 6.02968 10.3548L8.87064 13.1958H4.18879C3.42394 13.1958 2.80391 12.5758 2.80391 11.811Z" fill="black" fill-opacity="0.5"/></svg>',
+            'video': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_4378_25819)"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.62895 1.96992H2.90895C2.39138 1.96992 1.96895 2.39235 1.96895 2.90992V4.62992C1.96895 5.12698 1.566 5.52992 1.06895 5.52992C0.571889 5.52992 0.168945 5.12698 0.168945 4.62992V2.90992C0.168945 1.39824 1.39726 0.169922 2.90895 0.169922H4.62895C5.126 0.169922 5.52895 0.572865 5.52895 1.06992C5.52895 1.56698 5.126 1.96992 4.62895 1.96992ZM14.0289 4.62992V2.90992C14.0289 2.39235 13.6065 1.96992 13.0889 1.96992H11.3689C10.8719 1.96992 10.4689 1.56698 10.4689 1.06992C10.4689 0.572865 10.8719 0.169922 11.3689 0.169922H13.0889C14.6006 0.169922 15.8289 1.39824 15.8289 2.90992V4.62992C15.8289 5.12698 15.426 5.52992 14.9289 5.52992C14.4319 5.52992 14.0289 5.12698 14.0289 4.62992ZM1.96895 11.3699V13.0899C1.96895 13.6075 2.39138 14.0299 2.90895 14.0299H4.62895C5.126 14.0299 5.52895 14.4329 5.52895 14.9299C5.52895 15.427 5.126 15.8299 4.62895 15.8299H2.90895C1.39726 15.8299 0.168945 14.6016 0.168945 13.0899V11.3699C0.168945 10.8729 0.571889 10.4699 1.06895 10.4699C1.566 10.4699 1.96895 10.8729 1.96895 11.3699ZM15.8289 11.3699V13.0899C15.8289 14.6016 14.6006 15.8299 13.0889 15.8299H11.3689C10.8719 15.8299 10.4689 15.427 10.4689 14.9299C10.4689 14.4329 10.8719 14.0299 11.3689 14.0299H13.0889C13.6065 14.0299 14.0289 13.6075 14.0289 13.0899V11.3699C14.0289 10.8729 14.4319 10.4699 14.9289 10.4699C15.426 10.4699 15.8289 10.8729 15.8289 11.3699ZM3.85056 11.2158H12.1454C12.5867 11.2158 12.8869 10.7681 12.7193 10.3599L10.536 4.64658C10.3468 4.15152 9.67747 4.07679 9.38375 4.51794L7.66311 7.10228C7.41508 7.47481 6.87411 7.4926 6.60215 7.13716L6.03118 6.39097C5.72808 5.99485 5.1106 6.07167 4.91381 6.52999L3.26929 10.3599C3.10642 10.7704 3.4089 11.2158 3.85056 11.2158Z" fill="black" fill-opacity="0.5"/></g><defs><clipPath id="clip0_4378_25819"><rect width="16" height="16" fill="white"/></clipPath></defs></svg>',
+            'analyze': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.57227 7.31288C1.57227 10.4834 4.14243 13.0535 7.31288 13.0535C8.56311 13.0535 9.72 12.6538 10.6628 11.9753L12.8434 14.156C13.0113 14.3239 13.2441 14.4285 13.5004 14.4285C14.013 14.4285 14.4285 14.013 14.4285 13.5004C14.4285 13.2441 14.3246 13.012 14.1567 12.8441L11.9753 10.6628C12.6538 9.72 13.0535 8.56311 13.0535 7.31288C13.0535 4.14244 10.4833 1.57227 7.31288 1.57227C4.14243 1.57227 1.57227 4.14244 1.57227 7.31288ZM11.1973 7.31288C11.1973 9.45816 9.45816 11.1973 7.31288 11.1973C5.16759 11.1973 3.4285 9.45816 3.4285 7.31288C3.4285 5.1676 5.16759 3.42851 7.31288 3.42851C9.45816 3.42851 11.1973 5.1676 11.1973 7.31288Z" fill="black" fill-opacity="0.5"/></svg>',
+            'default': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.57227 7.31288C1.57227 10.4834 4.14243 13.0535 7.31288 13.0535C8.56311 13.0535 9.72 12.6538 10.6628 11.9753L12.8434 14.156C13.0113 14.3239 13.2441 14.4285 13.5004 14.4285C14.013 14.4285 14.4285 14.013 14.4285 13.5004C14.4285 13.2441 14.3246 13.012 14.1567 12.8441L11.9753 10.6628C12.6538 9.72 13.0535 8.56311 13.0535 7.31288C13.0535 4.14244 10.4833 1.57227 7.31288 1.57227C4.14243 1.57227 1.57227 4.14244 1.57227 7.31288ZM11.1973 7.31288C11.1973 9.45816 9.45816 11.1973 7.31288 11.1973C5.16759 11.1973 3.4285 9.45816 3.4285 7.31288C3.4285 5.1676 5.16759 3.42851 7.31288 3.42851C9.45816 3.42851 11.1973 5.1676 11.1973 7.31288Z" fill="black" fill-opacity="0.5"/></svg>'
+        };
+
+        // 工具配置表
+        // 格式: { toolType: { icon: 'iconKey', doing: ['进行时文本1', '进行时文本2'], done: ['完成时文本1', '完成时文本2'] } }
+        const toolConfig = {
+            'search': {
+                icon: 'search',
+                doing: ['I\'m finding the files...', 'I\'m searching the web for the latest information...', 'Searching for relevant information'],
+                done: ['Okay, I\'ve located the files.', 'I\'ve found the information you were looking for.']
+            },
+            'document': {
+                icon: 'document',
+                doing: ['I\'m reviewing the materials you sent, one moment...', 'Reading files...'],
+                done: ['I\'ve finished reading.']
+            },
+            'design': {
+                icon: 'design',
+                doing: ['I\'m working on the design concepts now...', 'Writing code...', 'Kimmy\'s designing website'],
+                done: ['Design\'s ready.']
+            },
+            'image': {
+                icon: 'image',
+                doing: ['Generating the images...', 'I\'m processing this image right now...', 'Made web images'],
+                done: ['Images generated.', 'The image has been edited as requested.']
+            },
+            'video': {
+                icon: 'video',
+                doing: ['Generating the video...', 'I\'m editing and processing this video clip...', 'Made web video'],
+                done: ['Video generated.', 'The video edits are finished.']
+            },
+            'analyze': {
+                icon: 'analyze',
+                doing: ['Please wait, I\'m analyzing...', 'Alright, I\'m planning the next steps...'],
+                done: ['Okay, I have a clear approach now.', 'The plan is ready. Here\'s how we\'ll proceed.']
+            },
+            'view': {
+                icon: 'view',
+                doing: ['Reviewing code...', 'I\'m reviewing your website...'],
+                done: ['Review is complete.']
+            },
+            '3d': {
+                icon: '3d',
+                doing: ['I\'m building the 3D model for you...', 'Think for 3s'],
+                done: ['The 3D model has been created.']
+            }
+        };
+
+        // 任务到工具的映射 - 等待用户提供具体数据
+        // 格式: { taskName: ['toolType1', 'toolType2', ...] }
+        const taskToolMapping = {
+            'Designing the Site Framework': ['search', 'analyze'],
+            'Preliminary Research': ['search', 'document'],
+            'Defining the Visual Style': ['design', 'image'],
+            'Design&Building the Pages': ['design', 'image', 'video'],
+            'Final Quality Check': ['analyze', 'document']
+        };
+
+        // 任务列表
+        const tasks = [
+            { name: 'Designing the Site Framework', toolTypes: ['search', 'analyze'] },
+            { name: 'Preliminary Research', toolTypes: ['3d', 'design', 'search'] },
+            { name: 'Defining the Visual Style', toolTypes: ['design', 'image'] },
+            { name: 'Design&Building the Pages', toolTypes: ['design', 'image', 'video', 'search'] },
+            { name: 'Final Quality Check', toolTypes: ['view', 'analyze'] },
+            { name: 'Content Creation', toolTypes: ['document', 'image'] },
+            { name: 'User Experience Optimization', toolTypes: ['analyze', 'design'] },
+            { name: 'Performance Testing', toolTypes: ['view', 'analyze'] },
+            { name: 'Mobile Responsiveness', toolTypes: ['design', 'view'] },
+            { name: 'SEO Optimization', toolTypes: ['search', 'document'] },
+            { name: 'Security Implementation', toolTypes: ['analyze', 'document'] },
+            { name: 'Deployment Preparation', toolTypes: ['view', 'analyze'] }
+        ];
+
+        let currentTaskIndex = 0;
+        let taskInterval = null;
+        let isCardExpanded = true;
+        let currentViewingTaskIndex = -1;
+        let currentToolIndex = 0;
+        let isToolDoing = true; // true: 进行时, false: 完成时
+        let activeTasks = []; // 正在进行的任务索引数组
+
+        // 思考内容文本
+        const thinkingText = "We are researching your competitors' site designs to ensure your website is professional, unique, and stands out. We are researching your competitors' site designs to ensure your website is professional, unique, and stands out. We are researching your competitors' site designs to ensure your website is professional, unique, and stands out.";
+
+        // 正文内容文本（将 {{5}} 替换为 5）
+        const mainText = "收到！您想为您的上海高品质牛肉汉堡店制作一个网站。\n我将根据你的诉求制定了一个建站计划，一共5步。你什么都不用做，我将自动完成这些任务，整个过程只需 10-15 分钟。";
+
+        // 打字机效果函数（支持暂停）
+        function typewriterEffect(element, text, speed = 15) {
+            return new Promise((resolve) => {
+                element.textContent = '';
+                let index = 0;
+                let timerId = null;
+                
+                function type() {
+                    if (isPaused) {
+                        // 如果暂停，等待恢复
+                        const checkResume = setInterval(() => {
+                            if (!isPaused) {
+                                clearInterval(checkResume);
+                                type();
+                            }
+                        }, 100);
+                        return;
+                    }
+                    
+                    if (index < text.length) {
+                        // 处理换行符
+                        if (text[index] === '\n') {
+                            element.textContent += '\n';
+                        } else {
+                            element.textContent += text[index];
+                        }
+                        index++;
+                        timerId = setTimeout(type, speed);
+                        currentTypewriterTimer = timerId;
+                    } else {
+                        currentTypewriterTimer = null;
+                        resolve();
+                    }
+                }
+                
+                type();
+            });
+        }
+
+        // 可暂停的等待函数
+        function waitPausable(ms) {
+            return new Promise((resolve) => {
+                let remainingTime = ms;
+                let startTime = Date.now();
+                let pausedTime = 0;
+                let lastPauseTime = null;
+                
+                const checkInterval = setInterval(() => {
+                    if (isPaused) {
+                        if (lastPauseTime === null) {
+                            lastPauseTime = Date.now();
+                        }
+                        return;
+                    }
+                    
+                    if (lastPauseTime !== null) {
+                        pausedTime += Date.now() - lastPauseTime;
+                        lastPauseTime = null;
+                    }
+                    
+                    const elapsed = Date.now() - startTime - pausedTime;
+                    if (elapsed >= ms) {
+                        clearInterval(checkInterval);
+                        resolve();
+                    }
+                }, 50);
+            });
+        }
+
+        // 切换按钮为暂停状态
+        function switchToPauseButton() {
+            isSystemOutputting = true;
+            sendBtn.classList.add('is-active');
+            sendBtn.title = '暂停';
+            sendBtnIcon.src = 'public/stop.svg';
+            sendBtnIcon.alt = '暂停';
+        }
+        
+        // 切换按钮为发送状态
+        function switchToSendButton() {
+            isSystemOutputting = false;
+            sendBtn.classList.remove('is-active');
+            sendBtn.title = '发送';
+            sendBtnIcon.src = 'public/send.svg';
+            sendBtnIcon.alt = '发送';
+            // 更新按钮状态（根据输入框内容）
+            updateSendButtonState();
+        }
+        
+        // 显示暂停提示
+        function showPauseNotice() {
+            // 先移除可能存在的旧提示
+            const existingNotice = document.querySelector('.pause-notice');
+            if (existingNotice) {
+                existingNotice.remove();
+            }
+            
+            // 找到最新显示的内容元素及其父容器
+            let insertAfterElement = null;
+            const statusContentWrapper = document.querySelector('.status-content-wrapper');
+            
+            // 按显示顺序检查各个元素（从最新到最旧）
+            if (todoCard && todoCard.classList.contains('show')) {
+                // todoCard 在 plans-text-wrapper 内
+                insertAfterElement = document.querySelector('.plans-text-wrapper');
+            } else if (plansText && plansText.classList.contains('show') && plansText.textContent.trim()) {
+                // plansText 在 plans-text-wrapper 内
+                insertAfterElement = document.querySelector('.plans-text-wrapper');
+            } else if (mainContent && mainContent.classList.contains('show') && mainContent.textContent.trim()) {
+                // mainContent 在 status-text-wrapper 内
+                insertAfterElement = document.querySelector('.status-text-wrapper');
+            } else if (thinkingContent && thinkingContent.classList.contains('show') && thinkingContent.textContent.trim()) {
+                // thinkingContent 是直接子元素
+                insertAfterElement = thinkingContent;
+            } else if (statusText && statusText.classList.contains('show') && statusText.textContent.trim()) {
+                // statusText 在 status-text-wrapper 内
+                insertAfterElement = document.querySelector('.status-text-wrapper');
+            }
+            
+            // 如果找到了目标元素，在其后插入暂停提示
+            if (insertAfterElement && statusContentWrapper) {
+                const pauseNotice = document.createElement('div');
+                pauseNotice.className = 'pause-notice';
+                pauseNotice.id = 'pauseNotice';
+                pauseNotice.textContent = '你已让 kimmy 停止输出';
+                
+                // 插入到目标元素之后
+                if (insertAfterElement.nextSibling) {
+                    statusContentWrapper.insertBefore(pauseNotice, insertAfterElement.nextSibling);
+                } else {
+                    statusContentWrapper.appendChild(pauseNotice);
+                }
+                
+                // 触发显示动画
+                setTimeout(() => {
+                    pauseNotice.classList.add('show');
+                }, 10);
+            }
+        }
+
+        // 隐藏暂停提示
+        function hidePauseNotice() {
+            const pauseNotice = document.querySelector('.pause-notice');
+            if (pauseNotice) {
+                pauseNotice.classList.remove('show');
+                setTimeout(() => {
+                    pauseNotice.remove();
+                }, 300);
+            }
+        }
+        
+        // 暂停功能
+        function pauseSystem() {
+            if (isSystemOutputting && !isPaused) {
+                isPaused = true;
+                // 停止打字机效果
+                if (currentTypewriterTimer) {
+                    clearTimeout(currentTypewriterTimer);
+                    currentTypewriterTimer = null;
+                }
+                // 停止任务进度
+                if (taskInterval) {
+                    clearInterval(taskInterval);
+                    taskInterval = null;
+                }
+                // 停止工具调用
+                stopToolCalls();
+                // 显示暂停提示
+                showPauseNotice();
+                // 切换按钮为发送状态
+                switchToSendButton();
+                // 将用户输入放回 input（如果有内容）
+                const savedInput = sessionStorage.getItem('userInput');
+                if (userInputTextarea) {
+                    if (savedInput) {
+                        userInputTextarea.value = savedInput;
+                        // 聚焦到 input 并设置光标到末尾
+                        userInputTextarea.focus();
+                        const length = userInputTextarea.value.length;
+                        userInputTextarea.setSelectionRange(length, length);
+                    }
+                    // 更新按钮状态
+                    updateSendButtonState();
+                }
+            } else if (isPaused) {
+                isPaused = false;
+                // 隐藏暂停提示
+                hidePauseNotice();
+                // 切换回暂停按钮
+                switchToPauseButton();
+                // 恢复任务进度
+                if (isSystemOutputting) {
+                startTodoProgress();
+                }
+            }
+        }
+
+        // 更新发送按钮状态
+        function updateSendButtonState() {
+            if (!userInputTextarea || !sendBtn) return;
+            const hasText = userInputTextarea.value.trim().length > 0;
+            const hasImages = uploadedImages.length > 0;
+            if (hasText || hasImages) {
+                sendBtn.classList.add('is-active');
+            } else {
+                sendBtn.classList.remove('is-active');
+            }
+        }
+        
+        // 绑定暂停按钮点击事件
+        sendBtn.addEventListener('click', pauseSystem);
+        
+        // 状态机：管理各阶段的切换
+        async function startAIInteraction() {
+            // 切换为暂停按钮
+            switchToPauseButton();
+            
+            // 检查是否暂停
+            const checkPause = async () => {
+                while (isPaused) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+            };
+            
+            // 1. 初始显示 "Calling Kimmy..."
+            statusText.textContent = 'Calling Kimmy...';
+            statusText.classList.add('show');
+            await waitPausable(500);
+            await checkPause();
+            
+            // 2. 0.5s 后切换为 "Kimmy Connected"
+            statusText.textContent = 'Kimmy Connected';
+            await waitPausable(1000);
+            await checkPause();
+            
+            // 3. 1s 后切换为 "Let me figure this out..."（启动扫光动画）
+            statusText.textContent = 'Let me figure this out...';
+            statusText.setAttribute('data-text', 'Let me figure this out...');
+            statusText.classList.add('shine');
+            
+            // 4. 显示思考内容（流式打字机效果）
+            thinkingContent.classList.add('show');
+            await typewriterEffect(thinkingContent, thinkingText, 15);
+            await checkPause();
+            
+            // 5. 思考内容完成后等待 2s，然后淡出隐藏状态文字和思考内容
+            await waitPausable(2000);
+            await checkPause();
+            statusText.classList.remove('show', 'shine');
+            thinkingContent.classList.remove('show');
+            // 确保状态文字隐藏后变为绝对定位，让出位置给正文
+            setTimeout(() => {
+                statusText.style.position = 'absolute';
+            }, 500);
+            
+            // 等待淡出动画完成
+            await waitPausable(500);
+            await checkPause();
+            
+            // 6. 显示正文（一次性显示，淡入）- 替换 status-text 的位置
+            mainContent.textContent = mainText;
+            mainContent.classList.add('show');
+            
+            // 7. 正文完成后，显示 "Let me make plans..."
+            await waitPausable(500);
+            await checkPause();
+            plansText.textContent = 'Let me make plans...';
+            plansText.classList.add('show');
+            await typewriterEffect(plansText, 'Let me make plans...', 15);
+            await checkPause();
+            
+            // 8. 淡出 "Let me make plans..." 并显示任务卡片
+            await waitPausable(500);
+            await checkPause();
+            plansText.classList.remove('show');
+            await waitPausable(300);
+            await checkPause();
+            todoCard.classList.add('show', 'expanded');
+            
+            // 更新卡片最大高度
+            setTimeout(() => {
+                updateCardMaxHeight();
+            }, 100);
+            
+            // 9. 依次出现12个任务，间隔0.3s（最多显示7条，新任务向上顶掉旧任务）
+            await showAllTasks();
+            await checkPause();
+            
+            // 10. 所有任务出现后，短暂停顿让用户看清任务列表
+            await waitPausable(800);
+            await checkPause();
+            
+            // 11. 添加过渡效果：任务列表淡出并向上滑动
+            todoContent.classList.add('fade-out');
+            await waitPausable(1000); // 等待淡出动画完成
+            await checkPause();
+            
+            // 12. 收起卡片
+            toggleCardExpand(); // 收起卡片
+            
+            // 13. 开始任务进度模拟（此时显示箭头 icon）
+            todoCard.classList.add('has-work-started'); // 标记已开始干活，显示箭头
+            startTodoProgress();
+        }
+
+        // 依次显示所有任务（最多显示7条，新任务向上顶掉旧任务）
+        async function showAllTasks() {
+            const totalTasks = tasks.length;
+            const maxVisibleTasks = 7;
+            todoProgress.textContent = `0/${totalTasks}`;
+            todoContent.innerHTML = '';
+            
+            for (let i = 0; i < tasks.length; i++) {
+                await waitPausable(300);
+                // 检查是否暂停
+                while (isPaused) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                const task = tasks[i];
+                const taskEl = createTaskElement(task, i, false, false, false);
+                
+                // 如果已有7条任务，移除最旧的一条（第一条）
+                if (todoContent.children.length >= maxVisibleTasks) {
+                    const firstChild = todoContent.firstElementChild;
+                    if (firstChild) {
+                        firstChild.remove();
+                    }
+                }
+                
+                // 添加新任务到列表末尾
+                todoContent.appendChild(taskEl);
+                
+                // 滚动到底部，确保最新任务可见
+                await waitPausable(50); // 等待DOM更新
+                todoContent.scrollTop = todoContent.scrollHeight;
+            }
+        }
+
+        // 创建任务项
+        function createTaskElement(task, index, isActive = false, isCompleted = false, showViewBtn = false) {
+            const taskEl = document.createElement('div');
+            taskEl.className = 'todo-task';
+            taskEl.dataset.taskIndex = index;
+            
+            // 如果是已完成的任务，添加 completed 类
+            if (isCompleted) {
+                taskEl.classList.add('completed');
+            }
+            
+            // 任务行
+            const taskRow = document.createElement('div');
+            taskRow.className = 'todo-task-row';
+            
+            const icon = document.createElement('div');
+            icon.className = 'todo-task-icon';
+            if (isActive) {
+                // 正在进行的任务：加载图标
+                icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>';
+                icon.classList.add('loading');
+            } else if (isCompleted) {
+                // 已完成的任务：使用 done.svg
+                icon.innerHTML = '<img src="public/done.svg" alt="完成" style="width: 16px; height: 16px;">';
+            } else {
+                // 未开始的任务：空圆圈
+                icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/></svg>';
+            }
+            
+            const name = document.createElement('div');
+            name.className = 'todo-task-name';
+            if (isActive) name.classList.add('active');
+            name.textContent = task.name;
+            
+            const viewBtn = document.createElement('button');
+            viewBtn.className = 'todo-task-view-btn';
+            if (showViewBtn) {
+                viewBtn.classList.add('show-on-hover');
+            }
+            viewBtn.textContent = 'View';
+            viewBtn.onclick = (e) => {
+                e.stopPropagation();
+                toggleTaskDetail(index);
+            };
+            
+            taskRow.appendChild(icon);
+            taskRow.appendChild(name);
+            taskRow.appendChild(viewBtn);
+            
+            // 详情展开区域
+            const detailEl = document.createElement('div');
+            detailEl.className = 'todo-task-detail';
+            const detailContent = document.createElement('div');
+            detailContent.className = 'todo-task-detail-content';
+            detailEl.appendChild(detailContent);
+            
+            taskEl.appendChild(taskRow);
+            taskEl.appendChild(detailEl);
+            
+            return taskEl;
+        }
+
+        // 更新任务列表显示（展开状态下显示所有任务，包括未开始的）
+        function updateTaskList(showViewButtons = false) {
+            todoContent.innerHTML = '';
+            
+            // 分离正在进行的任务、已完成的任务和未开始的任务
+            const activeTaskElements = [];
+            const completedTaskElements = [];
+            const pendingTaskElements = [];
+            
+            // 遍历所有任务
+            for (let i = 0; i < tasks.length; i++) {
+                const task = tasks[i];
+                // 判断是否为正在进行的任务：在activeTasks数组中
+                const isActive = activeTasks.includes(i);
+                // 判断是否为已完成的任务：索引小于当前任务索引，且不在activeTasks中
+                const isCompleted = i < currentTaskIndex && !activeTasks.includes(i);
+                // 未开始的任务：既不在activeTasks中，也不小于currentTaskIndex
+                const isPending = !isActive && !isCompleted;
+                
+                const taskEl = createTaskElement(task, i, isActive, isCompleted, showViewButtons);
+                
+                if (isActive) {
+                    activeTaskElements.push(taskEl);
+                } else if (isCompleted) {
+                    completedTaskElements.push(taskEl);
+                } else {
+                    // 未开始的任务
+                    pendingTaskElements.push(taskEl);
+                }
+            }
+            
+            // 先添加正在进行的任务
+            activeTaskElements.forEach(el => todoContent.appendChild(el));
+            // 再添加已完成的任务
+            completedTaskElements.forEach(el => todoContent.appendChild(el));
+            // 最后添加未开始的任务
+            pendingTaskElements.forEach(el => todoContent.appendChild(el));
+        }
+
+        // 更新收起状态的任务列表显示（正在进行的任务在上方，已完成的任务在下方）
+        function updateCollapsedTaskList() {
+            const todoCollapsedTaskList = document.getElementById('todoCollapsedTaskList');
+            if (!todoCollapsedTaskList) return;
+            
+            todoCollapsedTaskList.innerHTML = '';
+            
+            // 分离正在进行的任务和已完成的任务
+            const activeTaskElements = [];
+            const completedTaskElements = [];
+            
+            // 遍历所有任务
+            for (let i = 0; i < tasks.length; i++) {
+                const task = tasks[i];
+                // 判断是否为正在进行的任务：在activeTasks数组中
+                const isActive = activeTasks.includes(i);
+                // 判断是否为已完成的任务：索引小于当前任务索引，且不在activeTasks中
+                const isCompleted = i < currentTaskIndex && !activeTasks.includes(i);
+                
+                const taskEl = createTaskElement(task, i, isActive, isCompleted, false);
+                
+                if (isActive) {
+                    activeTaskElements.push(taskEl);
+                } else if (isCompleted) {
+                    completedTaskElements.push(taskEl);
+                }
+            }
+            
+            // 先添加正在进行的任务
+            activeTaskElements.forEach(el => todoCollapsedTaskList.appendChild(el));
+            // 再添加已完成的任务
+            completedTaskElements.forEach(el => todoCollapsedTaskList.appendChild(el));
+        }
+
+        // 工具调用循环函数（不再显示工具轮播UI，只用于后台逻辑）
+        async function toolCallLoop(taskIndex) {
+            if (taskIndex < 0 || taskIndex >= tasks.length) return;
+            
+            const task = tasks[taskIndex];
+            const toolTypes = task.toolTypes || [];
+            
+            if (toolTypes.length === 0) return;
+            
+            currentToolIndex = 0;
+            isToolDoing = true;
+            
+            // 工具调用循环（后台运行，不显示UI）
+            while (activeTasks.includes(taskIndex) && !isPaused) {
+                const currentToolType = toolTypes[currentToolIndex];
+                
+                if (isToolDoing) {
+                    // 等待一段时间后显示完成时状态
+                    await waitPausable(2000);
+                    
+                    // 检查任务是否已切换或已暂停
+                    if (!activeTasks.includes(taskIndex) || isPaused) break;
+                    
+                    // 显示完成时状态
+                    isToolDoing = false;
+                    
+                    // 等待一段时间后切换到下一个工具
+                    await waitPausable(1500);
+                    
+                    // 检查任务是否已切换或已暂停
+                    if (!activeTasks.includes(taskIndex) || isPaused) break;
+                    
+                    // 切换到下一个工具
+                    currentToolIndex = (currentToolIndex + 1) % toolTypes.length;
+                    isToolDoing = true;
+                } else {
+                    // 显示进行时状态
+                    isToolDoing = true;
+                }
+            }
+        }
+
+        // 开始工具调用循环
+        function startToolCalls(taskIndex) {
+            // 停止之前的工具调用
+            stopToolCalls();
+            
+            // 启动新的工具调用循环
+            toolCallLoop(taskIndex);
+        }
+
+        // 停止工具调用
+        function stopToolCalls() {
+            // 通过改变 activeTasks 来停止循环
+            // toolCallLoop 函数会检查 activeTasks 是否包含任务索引
+        }
+
+        // 更新收起状态显示
+        function updateCollapsedView() {
+            // 更新收起状态的任务列表
+            updateCollapsedTaskList();
+        }
+
+        // 开始任务进度模拟（支持多任务同时进行和线性进行）
+        function startTodoProgress() {
+            const totalTasks = tasks.length;
+            currentTaskIndex = 0;
+            activeTasks = [];
+            
+            // 记录任务开始时间
+            if (!taskStartTime) {
+                taskStartTime = Date.now();
+            }
+            
+            let completedCount = 0;
+            todoProgress.textContent = `0/${totalTasks}`;
+            updateTaskList(false); // 不显示 View 按钮
+            updateCollapsedTaskList();
+            
+            // 定义任务批次配置
+            // isLinear: true 表示线性进行（一个接一个），false 表示同时进行
+            const taskBatches = [
+                { tasks: [0, 1, 2], isLinear: true },      // 任务1-2-3 线性进行
+                { tasks: [3, 4], isLinear: false },         // 任务4, 5 同时进行
+                { tasks: [5, 6], isLinear: true },          // 任务6, 7 线性进行
+                { tasks: [7, 8, 9, 10], isLinear: false },  // 任务8, 9, 10, 11 同时进行
+                { tasks: [11], isLinear: false }            // 任务12
+            ];
+            
+            let batchIndex = 0;
+            
+            // 启动下一批次
+            function startNextBatch() {
+                if (batchIndex >= taskBatches.length) {
+                    // 所有批次完成
+                    stopToolCalls();
+                    currentTaskIndex = tasks.length;
+                    todoProgress.textContent = `${tasks.length}/${totalTasks}`;
+                    updateTaskList(false); // 不显示 View 按钮
+                    updateCollapsedTaskList();
+                    
+                    // 切换回发送按钮
+                    switchToSendButton();
+                    
+                    // 播放完成音效
+                    doneSound.play().catch((error) => {
+                        console.error('完成音效播放失败:', error);
+                    });
+                    
+                    // 修改页面标题
+                    document.title = '✅ 网站设计完成';
+                    
+                    // 2s 后自动收起，然后跳转到过渡页面
+                    setTimeout(() => {
+                        if (isCardExpanded) {
+                            toggleCardExpand();
+                        }
+                        // 再等待 1s 后跳转到过渡页面
+                        setTimeout(() => {
+                            window.location.href = 'transition.html';
+                        }, 1000);
+                    }, 2000);
+                    return;
+                }
+                
+                const batch = taskBatches[batchIndex];
+                
+                if (batch.isLinear) {
+                    // 线性批次：一个接一个进行
+                    let taskIndexInBatch = 0;
+                    
+                    function startNextTaskInBatch() {
+                        if (taskIndexInBatch >= batch.tasks.length) {
+                            // 批次中的所有任务完成
+                            batchIndex++;
+                            startNextBatch();
+                            return;
+                        }
+                        
+                        const taskIdx = batch.tasks[taskIndexInBatch];
+                        
+                        // 启动当前任务
+                        activeTasks.push(taskIdx);
+                        currentTaskIndex = taskIdx;
+                        startToolCalls(taskIdx);
+                        
+                        // 更新UI
+                        updateTaskList(true);
+                        updateCollapsedTaskList();
+                        
+                        // 每个任务持续约 8-12s（随机）
+                        const taskDuration = 8000 + Math.random() * 4000;
+                        
+                        setTimeout(() => {
+                            // 完成当前任务
+                            const completedIndex = activeTasks.indexOf(taskIdx);
+                            if (completedIndex > -1) {
+                                activeTasks.splice(completedIndex, 1);
+                            }
+                            completedCount++;
+                            currentTaskIndex = taskIdx + 1;
+                            todoProgress.textContent = `${completedCount}/${totalTasks}`;
+                            updateTaskList(false); // 不显示 View 按钮
+                            updateCollapsedTaskList();
+                            
+                            // 启动下一个任务
+                            taskIndexInBatch++;
+                            startNextTaskInBatch();
+                        }, taskDuration);
+                    }
+                    
+                    // 开始批次中的第一个任务
+                    startNextTaskInBatch();
+                } else {
+                    // 并行批次：同时进行
+                    // 启动批次中的所有任务
+                    batch.tasks.forEach(taskIdx => {
+                        if (taskIdx < tasks.length) {
+                            activeTasks.push(taskIdx);
+                            startToolCalls(taskIdx);
+                        }
+                    });
+                    
+                    // 更新当前任务索引（用于判断已完成任务）
+                    currentTaskIndex = Math.min(...batch.tasks);
+                    
+                    // 更新UI
+                    updateTaskList(true);
+                    updateCollapsedTaskList();
+                    
+                    // 每个任务持续约 8-12s（随机）
+                    const taskDuration = 8000 + Math.random() * 4000;
+                    
+                    setTimeout(() => {
+                        // 完成批次中的所有任务
+                        batch.tasks.forEach(taskIdx => {
+                            const completedIndex = activeTasks.indexOf(taskIdx);
+                            if (completedIndex > -1) {
+                                activeTasks.splice(completedIndex, 1);
+                            }
+                            completedCount++;
+                        });
+                        
+                            // 更新进度
+                            currentTaskIndex = Math.max(...batch.tasks) + 1;
+                            todoProgress.textContent = `${completedCount}/${totalTasks}`;
+                            updateTaskList(false); // 不显示 View 按钮
+                            updateCollapsedTaskList();
+                        
+                        // 启动下一批次
+                        batchIndex++;
+                        startNextBatch();
+                    }, taskDuration);
+                }
+            }
+            
+            // 开始第一批任务
+            startNextBatch();
+        }
+
+        // 更新卡片最大高度，确保距离 input 32px
+        function updateCardMaxHeight() {
+            const todoCard = document.getElementById('todoCard');
+            const todoDetailCard = document.getElementById('todoDetailCard');
+            const inputContainer = document.querySelector('.input-container');
+            
+            if (!inputContainer) return;
+            
+            // 获取 input 的实际高度和位置
+            const inputRect = inputContainer.getBoundingClientRect();
+            const inputTop = inputRect.top; // input 顶部到视口顶部的距离
+            
+            // 计算卡片应该的最大高度
+            // 卡片底部 = 卡片顶部 + 卡片高度
+            // 卡片底部 + 32px = input 顶部
+            // 所以：卡片高度 = input 顶部 - 32px - 卡片顶部
+            
+            // 获取卡片顶部位置（相对于视口）
+            function getCardTopPosition(card) {
+                if (!card || card.offsetParent === null) return 0;
+                const rect = card.getBoundingClientRect();
+                return rect.top;
+            }
+            
+            // 更新任务卡片高度
+            if (todoCard && todoCard.offsetParent !== null) {
+                const cardTop = getCardTopPosition(todoCard);
+                // 确保卡片底部距离 input 顶部 32px
+                const maxHeight = inputTop - cardTop - 32;
+                
+                // 确保 maxHeight 至少为 0
+                if (maxHeight > 0) {
+                    todoCard.style.maxHeight = `${maxHeight}px`;
+                    
+                    // 如果卡片是展开状态，更新内容区域的最大高度
+                    if (todoCard.classList.contains('expanded')) {
+                        const todoContent = document.getElementById('todoContent');
+                        const todoHeader = todoCard.querySelector('.todo-header');
+                        const todoCollapsedContent = document.getElementById('todoCollapsedContent');
+                        const headerHeight = todoHeader ? todoHeader.offsetHeight : 0;
+                        const collapsedContentHeight = todoCollapsedContent && todoCollapsedContent.offsetParent !== null ? todoCollapsedContent.offsetHeight : 0;
+                        const contentMaxHeight = maxHeight - headerHeight - collapsedContentHeight;
+                        if (todoContent && contentMaxHeight > 0) {
+                            todoContent.style.maxHeight = `${contentMaxHeight}px`;
+                        }
+                    } else if (todoCard.classList.contains('collapsed')) {
+                        // 收起状态下，更新收起内容区域的最大高度
+                        const todoCollapsedContent = document.getElementById('todoCollapsedContent');
+                        const todoHeader = todoCard.querySelector('.todo-header');
+                        const headerHeight = todoHeader ? todoHeader.offsetHeight : 0;
+                        const collapsedContentMaxHeight = maxHeight - headerHeight;
+                        if (todoCollapsedContent && collapsedContentMaxHeight > 0) {
+                            todoCollapsedContent.style.maxHeight = `${collapsedContentMaxHeight}px`;
+                        }
+                    }
+                }
+            }
+            
+            // 更新详情卡片高度
+            if (todoDetailCard && todoDetailCard.classList.contains('show')) {
+                const cardTop = getCardTopPosition(todoDetailCard);
+                // 确保卡片底部距离 input 顶部 32px
+                const maxHeight = inputTop - cardTop - 32;
+                
+                // 确保 maxHeight 至少为 0
+                if (maxHeight > 0) {
+                    todoDetailCard.style.maxHeight = `${maxHeight}px`;
+                    
+                    // 更新详情卡片内容区域的最大高度
+                    const todoDetailCardHeader = todoDetailCard.querySelector('.todo-detail-card-header');
+                    const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+                    const headerHeight = todoDetailCardHeader ? todoDetailCardHeader.offsetHeight : 0;
+                    const contentMaxHeight = maxHeight - headerHeight;
+                    if (todoDetailCardContent && contentMaxHeight > 0) {
+                        todoDetailCardContent.style.maxHeight = `${contentMaxHeight}px`;
+                    }
+                }
+            }
+        }
+
+        // 切换卡片展开/收起
+        function toggleCardExpand() {
+            isCardExpanded = !isCardExpanded;
+            if (isCardExpanded) {
+                todoCard.classList.remove('collapsed');
+                todoCard.classList.add('expanded');
+                // 展开时更新任务列表，不显示 View 按钮（纯信息展示）
+                updateTaskList(false);
+            } else {
+                todoCard.classList.remove('expanded');
+                todoCard.classList.add('collapsed');
+                // 收起时更新收起状态的任务列表
+                updateCollapsedTaskList();
+            }
+            // 更新卡片最大高度
+            setTimeout(() => {
+                updateCardMaxHeight();
+            }, 100);
+        }
+
+        // 生成模拟的 AI 工作记录
+        function generateWorkRecords(taskIndex) {
+            const task = tasks[taskIndex];
+            const toolTypes = task.toolTypes || [];
+            const records = [];
+            
+            // 为每个工具类型生成多个工作记录
+            toolTypes.forEach(toolType => {
+                const tool = toolConfig[toolType] || toolConfig['default'];
+                const iconKey = tool.icon || 'default';
+                const doingTexts = tool.doing || [];
+                
+                if (toolType === 'search') {
+                    // 找文件/搜索：显示多个文本记录
+                    records.push({
+                        type: 'text',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'I\'m finding the files...',
+                        content: "We are researching your competitors' site designs to ensure your website is professional, unique, and stands out. We are researching your competitors' site designs to ensure your website is professional, unique, and stands out. We are researching your competitors' site designs to ensure your website is professional, unique, and stands out."
+                    });
+                    if (doingTexts.length > 1) {
+                        records.push({
+                            type: 'text',
+                            icon: iconKey,
+                            name: doingTexts[1] || 'Searching for relevant information',
+                            content: "Found relevant design references and best practices. Analyzing patterns and trends in modern web design."
+                        });
+                    }
+                } else if (toolType === 'document') {
+                    // 读文件：显示文本记录
+                    records.push({
+                        type: 'text',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'I\'m reviewing the materials you sent, one moment...',
+                        content: "I've reviewed the materials you sent. The design requirements are clear and well-documented. I'll proceed with the implementation based on these specifications."
+                    });
+                } else if (toolType === 'design') {
+                    // 做设计/写代码：显示代码块和文本
+                    if (doingTexts.length > 0 && doingTexts[0].includes('designing')) {
+                        records.push({
+                            type: 'text',
+                            icon: iconKey,
+                            name: doingTexts[0] || 'Kimmy\'s designing website',
+                            content: "Creating the website structure and layout. Implementing responsive design principles for optimal viewing across all devices."
+                        });
+                    }
+                    records.push({
+                        type: 'code',
+                        icon: iconKey,
+                        name: doingTexts.find(t => t.includes('code')) || 'Writing code...',
+                        content: `const gridY = this.canvas.height >= this.canvas.width ? this.cal
+gl.uniform2f(this.gridUniformLocation, gridX, gridY);
+// Set attributes
+gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+gl.vertexAttribPointer(this.positionAttributeLocation, 2, gl.FLOAT, false, 0, 0);
+gl.enableVertexAttribArray(this.positionAttributeLocation);`
+                    });
+                } else if (toolType === 'analyze' || toolType === 'view') {
+                    // review 代码：显示文本记录
+                    records.push({
+                        type: 'text',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'Reviewing code...',
+                        content: "Code review completed. The implementation follows best practices and is ready for deployment. All edge cases have been handled properly."
+                    });
+                } else if (toolType === 'image') {
+                    // 生成图片：显示图片占位符
+                    records.push({
+                        type: 'images',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'Made web images',
+                        count: 8
+                    });
+                } else if (toolType === 'video') {
+                    // 生成视频：显示视频占位符
+                    records.push({
+                        type: 'video',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'Made web video'
+                    });
+                } else if (toolType === '3d') {
+                    // 3D 模型：显示文本记录
+                    records.push({
+                        type: 'text',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'Think for 3s',
+                        content: "Analyzing requirements and planning the implementation approach. Considering all design constraints and user experience factors."
+                    });
+                } else {
+                    // 默认：显示文本
+                    records.push({
+                        type: 'text',
+                        icon: iconKey,
+                        name: doingTexts[0] || 'Processing...',
+                        content: "Processing task..."
+                    });
+                }
+            });
+            
+            return records;
+        }
+
+        // 记录卡片在展开任务详情前的状态
+        let cardStateBeforeTaskExpand = null;
+
+        // 切换任务详情展开/收起
+        function toggleTaskDetail(taskIndex) {
+            if (taskIndex < 0 || taskIndex >= tasks.length) return;
+            
+            const taskEl = document.querySelector(`.todo-task[data-task-index="${taskIndex}"]`);
+            if (!taskEl) return;
+            
+            const detailContent = taskEl.querySelector('.todo-task-detail-content');
+            const viewBtn = taskEl.querySelector('.todo-task-view-btn');
+            const todoContent = document.getElementById('todoContent');
+            const todoCard = document.getElementById('todoCard');
+            const todoHeaderTaskName = document.getElementById('todoHeaderTaskName');
+            const todoHeaderHideBtn = document.getElementById('todoHeaderHideBtn');
+            if (!detailContent) return;
+            
+            // 如果已经展开，则收起
+            if (taskEl.classList.contains('expanded')) {
+                // 先恢复卡片状态，再移除任务展开状态
+                if (cardStateBeforeTaskExpand !== null) {
+                    if (cardStateBeforeTaskExpand === 'collapsed') {
+                        // 如果之前是收起状态，恢复收起
+                        if (!todoCard.classList.contains('collapsed')) {
+                            toggleCardExpand();
+                        }
+                    }
+                    // 如果之前是展开状态，保持展开（不需要操作）
+                    cardStateBeforeTaskExpand = null;
+                }
+                
+                taskEl.classList.remove('expanded');
+                if (viewBtn) viewBtn.textContent = 'View';
+                currentViewingTaskIndex = -1;
+                // 移除隐藏其他任务的类
+                if (todoContent) todoContent.classList.remove('has-expanded');
+                // 移除卡片展开状态的类（恢复原始头部）
+                if (todoCard) todoCard.classList.remove('has-task-expanded');
+                // 移除 body 的类，恢复布局
+                document.body.classList.remove('has-task-expanded');
+                return;
+            }
+            
+            // 记录当前卡片状态（在展开任务详情前）
+            if (todoCard) {
+                cardStateBeforeTaskExpand = todoCard.classList.contains('collapsed') ? 'collapsed' : 'expanded';
+                // 如果卡片是收起状态，先展开卡片
+                if (todoCard.classList.contains('collapsed')) {
+                    toggleCardExpand();
+                    // 等待动画完成后再展开任务详情
+                    setTimeout(() => {
+                        // 重新获取元素，确保获取到最新的状态
+                        const currentTaskEl = document.querySelector(`.todo-task[data-task-index="${taskIndex}"]`);
+                        const currentDetailContent = currentTaskEl ? currentTaskEl.querySelector('.todo-task-detail-content') : null;
+                        const currentViewBtn = currentTaskEl ? currentTaskEl.querySelector('.todo-task-view-btn') : null;
+                        if (currentTaskEl && currentDetailContent) {
+                            expandTaskDetail(currentTaskEl, taskIndex, currentViewBtn, currentDetailContent, todoContent, todoCard, todoHeaderTaskName);
+                        }
+                    }, 300);
+                    return;
+                }
+            }
+            
+            // 如果卡片已经是展开状态，直接展开任务详情
+            expandTaskDetail(taskEl, taskIndex, viewBtn, detailContent, todoContent, todoCard, todoHeaderTaskName);
+        }
+
+        // 展开任务详情的辅助函数
+        function expandTaskDetail(taskEl, taskIndex, viewBtn, detailContent, todoContent, todoCard, todoHeaderTaskName) {
+            // 收起其他已展开的任务
+            document.querySelectorAll('.todo-task.expanded').forEach(el => {
+                el.classList.remove('expanded');
+                const btn = el.querySelector('.todo-task-view-btn');
+                if (btn) btn.textContent = 'View';
+            });
+            
+            // 展开当前任务
+            taskEl.classList.add('expanded');
+            if (viewBtn) viewBtn.textContent = 'Hide';
+            currentViewingTaskIndex = taskIndex;
+            // 添加隐藏其他任务的类
+            if (todoContent) todoContent.classList.add('has-expanded');
+            // 添加卡片展开状态的类（显示简化头部）
+            if (todoCard) todoCard.classList.add('has-task-expanded');
+            // 给 body 添加类，用于调整布局
+            document.body.classList.add('has-task-expanded');
+            // 更新头部任务名称
+            if (todoHeaderTaskName && tasks[taskIndex]) {
+                todoHeaderTaskName.textContent = tasks[taskIndex].name;
+            }
+            
+            // 如果详情内容为空，则生成内容
+            if (detailContent && detailContent.children.length === 0) {
+                const task = tasks[taskIndex];
+                const records = generateWorkRecords(taskIndex);
+                
+                records.forEach((record, index) => {
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'todo-detail-item';
+                    
+                    // 工具名称行
+                    const toolRow = document.createElement('div');
+                    toolRow.className = 'todo-tool';
+                    toolRow.innerHTML = `
+                        <div class="todo-tool-icon">
+                            ${toolIcons[record.icon] || toolIcons['default']}
+                        </div>
+                        <span class="todo-tool-name">${record.name}</span>
+                    `;
+                    itemEl.appendChild(toolRow);
+                    
+                    // 根据类型添加内容
+                    if (record.type === 'text') {
+                        const textEl = document.createElement('div');
+                        textEl.className = 'todo-detail-text';
+                        textEl.textContent = record.content;
+                        itemEl.appendChild(textEl);
+                    } else if (record.type === 'code') {
+                        const codeEl = document.createElement('div');
+                        codeEl.className = 'todo-detail-code';
+                        codeEl.textContent = record.content;
+                        itemEl.appendChild(codeEl);
+                    } else if (record.type === 'images') {
+                        const imagesEl = document.createElement('div');
+                        imagesEl.className = 'todo-detail-images';
+                        for (let i = 0; i < record.count; i++) {
+                            const imageEl = document.createElement('div');
+                            imageEl.className = 'todo-detail-image';
+                            imageEl.innerHTML = '<div class="todo-detail-image-placeholder"><div class="todo-task-icon loading"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg></div></div>';
+                            imagesEl.appendChild(imageEl);
+                        }
+                        itemEl.appendChild(imagesEl);
+                    } else if (record.type === 'video') {
+                        const videoEl = document.createElement('div');
+                        videoEl.className = 'todo-detail-video';
+                        videoEl.innerHTML = `
+                            <div class="todo-detail-video-placeholder">
+                                <div class="todo-task-icon loading">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(0,0,0,1)" stroke-width="2" stroke-linecap="round"/></svg>
+                                </div>
+                                <div class="todo-detail-video-play"></div>
+                            </div>
+                        `;
+                        itemEl.appendChild(videoEl);
+                    }
+                    
+                    if (detailContent) {
+                        detailContent.appendChild(itemEl);
+                    }
+                });
+            }
+        }
+
+        // 绑定事件
+        document.querySelector('.todo-header-top').addEventListener('click', toggleCardExpand);
+        
+        // 绑定 View Details 按钮
+        const todoViewDetailsBtn = document.getElementById('todoViewDetailsBtn');
+        if (todoViewDetailsBtn) {
+            todoViewDetailsBtn.addEventListener('click', () => {
+                // 显示详情卡片，隐藏任务卡片
+                showDetailCard();
+            });
+        }
+
+        // 绑定详情卡片 Hide 按钮
+        const todoDetailCardHideBtn = document.getElementById('todoDetailCardHideBtn');
+        if (todoDetailCardHideBtn) {
+            todoDetailCardHideBtn.addEventListener('click', () => {
+                // 隐藏详情卡片，显示任务卡片
+                hideDetailCard();
+            });
+        }
+
+        // 显示详情卡片
+        function showDetailCard() {
+            const todoCard = document.getElementById('todoCard');
+            const todoDetailCard = document.getElementById('todoDetailCard');
+            
+            if (!todoCard || !todoDetailCard) return;
+            
+            // 隐藏任务卡片
+            todoCard.style.display = 'none';
+            
+            // 显示详情卡片
+            todoDetailCard.classList.add('show');
+            
+            // 初始化详情内容流式输出
+            initDetailContentStream();
+            
+            // 更新卡片最大高度
+            setTimeout(() => {
+                updateCardMaxHeight();
+            }, 100);
+        }
+
+        // 隐藏详情卡片
+        function hideDetailCard() {
+            const todoCard = document.getElementById('todoCard');
+            const todoDetailCard = document.getElementById('todoDetailCard');
+            
+            if (!todoCard || !todoDetailCard) return;
+            
+            // 停止详情内容更新
+            stopDetailContentStream();
+            
+            // 隐藏详情卡片
+            todoDetailCard.classList.remove('show');
+            
+            // 显示任务卡片
+            todoCard.style.display = 'flex';
+            
+            // 更新卡片最大高度
+            setTimeout(() => {
+                updateCardMaxHeight();
+            }, 100);
+        }
+
+        // 初始化详情内容流式输出
+        function initDetailContentStream() {
+            const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+            if (!todoDetailCardContent) return;
+            
+            // 如果内容已经存在，不清空，直接继续更新
+            const existingItems = todoDetailCardContent.querySelectorAll('[data-detail-index]');
+            if (existingItems.length > 0) {
+                // 已经有内容，继续更新
+                detailContentIndex = existingItems.length;
+                startDetailContentStream();
+                return;
+            }
+            
+            // 清空内容（首次打开）
+            todoDetailCardContent.innerHTML = '';
+            detailContentIndex = 0;
+            
+            // 定义内容项配置（基于任务开始后的时间）
+            detailContentItems = [
+                {
+                    delay: 0,
+                    type: 'think',
+                    title: 'Think for 3s',
+                    icon: toolIcons['3d'] || toolIcons['default'],
+                    content: thinkingText
+                },
+                {
+                    delay: 3000,
+                    type: 'code',
+                    title: 'Kimmy\'s designing website',
+                    icon: toolIcons['design'] || toolIcons['default'],
+                    codeLines: [
+                        'const gridY = this.canvas.height >= this.canvas.width ? this.cal',
+                        'gl.uniform2f(this.gridUniformLocation, gridX, gridY);',
+                        '',
+                        '// Set attributes',
+                        'gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);',
+                        'gl.vertexAttribPointer(this.positionAttributeLocation, 2, gl.FLOAT, false, 0, 0);',
+                        'gl.enableVertexAttribArray(this.positionAttributeLocation);'
+                    ]
+                },
+                {
+                    delay: 8000,
+                    type: 'search',
+                    title: 'Kimmy\'s search',
+                    icon: toolIcons['search'] || toolIcons['default'],
+                    links: [
+                        { url: 'https://apple.com', text: 'Apple.com' },
+                        { url: 'https://nike.com', text: 'Nike.com' },
+                        { url: 'https://pairs.com', text: 'Pairs.com' },
+                        { url: 'https://daojia.com', text: 'daojia.com' }
+                    ]
+                },
+                {
+                    delay: 12000,
+                    type: 'images',
+                    title: 'Made web images',
+                    icon: toolIcons['image'] || toolIcons['default'],
+                    count: 10
+                },
+                {
+                    delay: 18000,
+                    type: 'video',
+                    title: 'Made web video',
+                    icon: toolIcons['video'] || toolIcons['default'],
+                    count: 2
+                }
+            ];
+            
+            // 开始流式输出
+            startDetailContentStream();
+        }
+        
+        // 开始详情内容流式输出
+        function startDetailContentStream() {
+            if (!taskStartTime) {
+                taskStartTime = Date.now();
+            }
+            
+            // 清除之前的定时器
+            if (detailContentInterval) {
+                clearInterval(detailContentInterval);
+            }
+            
+            const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+            if (!todoDetailCardContent) return;
+            
+            // 立即检查并显示应该显示的内容
+            updateDetailContent();
+            
+            // 每 100ms 检查一次是否需要更新内容
+            detailContentInterval = setInterval(() => {
+                updateDetailContent();
+            }, 100);
+        }
+        
+        // 停止详情内容流式输出
+        function stopDetailContentStream() {
+            if (detailContentInterval) {
+                clearInterval(detailContentInterval);
+                detailContentInterval = null;
+            }
+        }
+        
+        // 更新详情内容（根据当前时间显示应该显示的内容）
+        function updateDetailContent() {
+            if (!taskStartTime) return;
+            
+            const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+            if (!todoDetailCardContent) return;
+            
+            const currentTime = Date.now();
+            const elapsed = currentTime - taskStartTime;
+            
+            // 检查哪些内容应该显示
+            for (let i = detailContentIndex; i < detailContentItems.length; i++) {
+                const item = detailContentItems[i];
+                
+                if (elapsed >= item.delay) {
+                    // 检查是否已经显示
+                    const existingItem = todoDetailCardContent.querySelector(`[data-detail-index="${i}"]`);
+                    if (!existingItem) {
+                        // 创建并添加内容项
+                        createDetailItem(i, item);
+                        detailContentIndex = i + 1;
+                        
+                        // 滚动到底部
+                        setTimeout(() => {
+                            todoDetailCardContent.scrollTop = todoDetailCardContent.scrollHeight;
+                        }, 50);
+                    }
+                }
+            }
+        }
+        
+        // 创建详情内容项
+        function createDetailItem(index, config) {
+            const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+            if (!todoDetailCardContent) return;
+            
+            const item = document.createElement('div');
+            item.className = 'detail-item';
+            item.setAttribute('data-detail-index', index);
+            
+            let contentHTML = '';
+            
+            if (config.type === 'think') {
+                contentHTML = `
+                    <div class="detail-item-header">
+                        <div class="detail-item-icon">${config.icon}</div>
+                        <span class="detail-item-title">${config.title}</span>
+                    </div>
+                    <div class="detail-item-content">
+                        <div class="detail-think-content">
+                            <div class="detail-think-text">${config.content}</div>
+                        </div>
+                    </div>
+                `;
+                item.innerHTML = contentHTML;
+                item.querySelector('.detail-item-header').addEventListener('click', () => {
+                    item.classList.toggle('expanded');
+                    // 展开/收起后更新竖线高度
+                    setTimeout(() => {
+                        updateDetailLineHeight();
+                    }, 300); // 等待动画完成
+                });
+            } else if (config.type === 'code') {
+                contentHTML = `
+                    <div class="detail-item-header">
+                        <div class="detail-item-icon">${config.icon}</div>
+                        <span class="detail-item-title">${config.title}</span>
+                    </div>
+                    <div class="detail-item-content">
+                        <div class="detail-code-block" id="detailCodeBlock-${index}"></div>
+                    </div>
+                `;
+                item.innerHTML = contentHTML;
+                todoDetailCardContent.appendChild(item);
+                
+                // 流式输出代码
+                setTimeout(async () => {
+                    const codeBlock = document.getElementById(`detailCodeBlock-${index}`);
+                    if (codeBlock && config.codeLines) {
+                        const codeText = config.codeLines.join('\n');
+                        await typeCodeEffect(codeBlock, codeText, 30);
+                        // 代码输出完成后进行语法高亮
+                        highlightCode(codeBlock);
+                        // 代码输出完成后更新竖线高度
+                        updateDetailLineHeight();
+                    }
+                }, 100);
+                return;
+            } else if (config.type === 'search') {
+                contentHTML = `
+                    <div class="detail-item-header">
+                        <div class="detail-item-icon">${config.icon}</div>
+                        <span class="detail-item-title">${config.title}</span>
+                    </div>
+                    <div class="detail-item-content">
+                        <div class="detail-links">
+                            ${config.links.map(link => 
+                                `<a href="${link.url}" target="_blank" class="detail-link">${link.text}</a>`
+                            ).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (config.type === 'images') {
+                contentHTML = `
+                    <div class="detail-item-header">
+                        <div class="detail-item-icon">${config.icon}</div>
+                        <span class="detail-item-title">${config.title}</span>
+                    </div>
+                    <div class="detail-item-content">
+                        <div class="detail-images-grid" id="detailImagesGrid-${index}">
+                            ${Array(config.count).fill(0).map((_, i) => `
+                                <div class="detail-image-item" data-image-index="${i}">
+                                    <div class="detail-image-placeholder">
+                                        <div class="todo-task-icon loading">
+                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(255,255,255,0.5)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-linecap="round"/></svg>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                item.innerHTML = contentHTML;
+                todoDetailCardContent.appendChild(item);
+                
+                // 依次加载图片
+                setTimeout(() => {
+                    loadImagesSequentially(index, config.count);
+                }, 200);
+                return;
+            } else if (config.type === 'video') {
+                contentHTML = `
+                    <div class="detail-item-header">
+                        <div class="detail-item-icon">${config.icon}</div>
+                        <span class="detail-item-title">${config.title}</span>
+                    </div>
+                    <div class="detail-item-content">
+                        <div class="detail-videos-grid" id="detailVideosGrid-${index}">
+                            ${Array(config.count).fill(0).map((_, i) => `
+                                <div class="detail-video-item" data-video-index="${i}">
+                                    <div class="detail-video-placeholder">
+                                        <div class="todo-task-icon loading">
+                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="rgba(255,255,255,0.5)" stroke-width="2" fill="none"/><path d="M8 2A6 6 0 0 1 14 8" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-linecap="round"/></svg>
+                                        </div>
+                                        <div class="detail-video-play"></div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                item.innerHTML = contentHTML;
+                todoDetailCardContent.appendChild(item);
+                
+                // 依次加载视频
+                setTimeout(() => {
+                    loadVideosSequentially(index, config.count);
+                }, 200);
+                return;
+            }
+            
+            item.innerHTML = contentHTML;
+            todoDetailCardContent.appendChild(item);
+            
+            // 延迟更新竖线高度，确保 DOM 已更新
+            setTimeout(() => {
+                updateDetailLineHeight();
+            }, 10);
+        }
+        
+        // 更新竖线高度（延伸到最后一个 detail-item 的底部）
+        function updateDetailLineHeight() {
+            const todoDetailCardContent = document.getElementById('todoDetailCardContent');
+            if (!todoDetailCardContent) return;
+            
+            const detailItems = todoDetailCardContent.querySelectorAll('.detail-item');
+            if (detailItems.length === 0) {
+                todoDetailCardContent.style.setProperty('--detail-line-height', '0px');
+                return;
+            }
+            
+            const lastItem = detailItems[detailItems.length - 1];
+            // 使用 offsetTop 和 offsetHeight 来计算，更准确
+            const lastItemBottom = lastItem.offsetTop + lastItem.offsetHeight;
+            
+            todoDetailCardContent.style.setProperty('--detail-line-height', `${lastItemBottom}px`);
+        }
+
+        // 代码流式输出效果
+        async function typeCodeEffect(element, text, speed = 30) {
+            if (!element) return;
+            element.textContent = '';
+            for (let i = 0; i < text.length; i++) {
+                if (isPaused) {
+                    await new Promise(resolve => {
+                        const checkResume = setInterval(() => {
+                            if (!isPaused) {
+                                clearInterval(checkResume);
+                                resolve();
+                            }
+                        }, 100);
+                    });
+                }
+                element.textContent += text[i];
+                await new Promise(resolve => setTimeout(resolve, speed));
+            }
+        }
+        
+        // 代码语法高亮
+        function highlightCode(element) {
+            if (!element || typeof hljs === 'undefined') return;
+            
+            // 创建 code 标签并设置语言
+            const code = document.createElement('code');
+            code.className = 'language-javascript';
+            code.textContent = element.textContent;
+            
+            // 高亮代码
+            hljs.highlightElement(code);
+            
+            // 清空原内容并添加高亮后的代码
+            element.innerHTML = '';
+            const pre = document.createElement('pre');
+            pre.appendChild(code);
+            element.appendChild(pre);
+        }
+        
+        // 依次加载图片（模拟生成过程）
+        async function loadImagesSequentially(itemIndex, count) {
+            const imagesGrid = document.getElementById(`detailImagesGrid-${itemIndex}`);
+            if (!imagesGrid) return;
+            
+            // 生成图片 URL（使用占位图片服务，每次请求不同的图片）
+            const imageUrls = Array.from({ length: count }, (_, i) => 
+                `https://picsum.photos/seed/${Date.now()}-${i}/200/200`
+            );
+            
+            for (let i = 0; i < count; i++) {
+                const imageItem = imagesGrid.querySelector(`[data-image-index="${i}"]`);
+                if (!imageItem) continue;
+                
+                // 等待一段时间再加载下一张（模拟生成时间）
+                await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 200));
+                
+                const img = document.createElement('img');
+                img.src = imageUrls[i];
+                img.alt = `Generated image ${i + 1}`;
+                
+                img.onload = () => {
+                    // 图片加载完成后，移除占位符并显示图片
+                    const placeholder = imageItem.querySelector('.detail-image-placeholder');
+                    if (placeholder) {
+                        placeholder.style.display = 'none';
+                    }
+                    img.classList.add('loaded');
+                    imageItem.appendChild(img);
+                    
+                    // 更新竖线高度
+                    updateDetailLineHeight();
+                };
+                
+                img.onerror = () => {
+                    // 如果图片加载失败，保持占位符显示
+                    console.warn(`Failed to load image ${i + 1}`);
+                };
+            }
+        }
+        
+        // 依次加载视频（模拟生成过程）
+        async function loadVideosSequentially(itemIndex, count) {
+            const videosGrid = document.getElementById(`detailVideosGrid-${itemIndex}`);
+            if (!videosGrid) return;
+            
+            // 使用示例视频 URL（可以使用真实的视频 URL）
+            const videoUrls = [
+                'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+                'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'
+            ];
+            
+            for (let i = 0; i < count; i++) {
+                const videoItem = videosGrid.querySelector(`[data-video-index="${i}"]`);
+                if (!videoItem) continue;
+                
+                // 等待一段时间再加载下一个视频（模拟生成时间）
+                await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 300));
+                
+                const video = document.createElement('video');
+                video.src = videoUrls[i % videoUrls.length];
+                video.muted = true;
+                video.loop = true;
+                video.playsInline = true;
+                video.preload = 'metadata';
+                
+                video.onloadedmetadata = () => {
+                    // 视频加载完成后，移除占位符并显示视频
+                    const placeholder = videoItem.querySelector('.detail-video-placeholder');
+                    if (placeholder) {
+                        placeholder.style.display = 'none';
+                    }
+                    video.classList.add('loaded');
+                    videoItem.appendChild(video);
+                    
+                    // 添加播放按钮覆盖层
+                    const playBtn = document.createElement('div');
+                    playBtn.className = 'detail-video-play';
+                    videoItem.appendChild(playBtn);
+                    
+                    // 更新竖线高度
+                    updateDetailLineHeight();
+                };
+                
+                video.onerror = () => {
+                    // 如果视频加载失败，保持占位符显示
+                    console.warn(`Failed to load video ${i + 1}`);
+                };
+            }
+        }
+
+        // 视频轮播逻辑
+        function setupAnimationRotation() {
+            const animation1 = document.getElementById('animation1');
+            const animation2 = document.getElementById('animation2');
+            
+            if (!animation1 || !animation2) return;
+            
+            let animation1Count = 0; // animation1 播放次数计数器
+            let animation2Count = 0; // animation2 播放次数计数器
+            const playTimes = 2; // 每个视频播放次数
+            const transitionDuration = 500; // CSS transition 时间（毫秒）
+            let currentPlayingVideo = animation1; // 当前正在播放的视频
+            
+            // 播放指定视频的函数（支持等待淡出）
+            function playVideo(video, waitForFadeOut = false) {
+                if (waitForFadeOut && currentPlayingVideo !== video) {
+                    // 需要等待淡出：先移除当前视频的 active 类
+                    const previousVideo = currentPlayingVideo;
+                    previousVideo.classList.remove('active');
+                    previousVideo.pause();
+                    
+                    // 等待淡出动画完成
+                    setTimeout(() => {
+                        // 隐藏所有视频
+                        animation1.classList.remove('active');
+                        animation2.classList.remove('active');
+                        animation1.pause();
+                        animation2.pause();
+                        
+                        // 重置并播放新视频
+                        video.currentTime = 0;
+                        video.classList.add('active');
+                        currentPlayingVideo = video;
+                        video.play().catch(e => console.log('Video play error:', e));
+                    }, transitionDuration);
+                } else {
+                    // 不需要等待淡出（同一视频继续播放）：直接重置并播放
+                    animation1.classList.remove('active');
+                    animation2.classList.remove('active');
+                    animation1.pause();
+                    animation2.pause();
+                    
+                    video.currentTime = 0;
+                    video.classList.add('active');
+                    currentPlayingVideo = video;
+                    video.play().catch(e => console.log('Video play error:', e));
+                }
+            }
+            
+            // 处理 animation1 播放结束
+            function handleAnimation1End() {
+                animation1Count++;
+                if (animation1Count < playTimes) {
+                    // 继续播放 animation1（不需要等待淡出）
+                    playVideo(animation1, false);
+                } else {
+                    // animation1 播放完2遍，切换到 animation2（需要等待淡出）
+                    animation1Count = 0;
+                    animation2Count = 0;
+                    playVideo(animation2, true);
+                }
+            }
+            
+            // 处理 animation2 播放结束
+            function handleAnimation2End() {
+                animation2Count++;
+                if (animation2Count < playTimes) {
+                    // 继续播放 animation2（不需要等待淡出）
+                    playVideo(animation2, false);
+                } else {
+                    // animation2 播放完2遍，切换回 animation1（需要等待淡出）
+                    animation1Count = 0;
+                    animation2Count = 0;
+                    playVideo(animation1, true);
+                }
+            }
+            
+            // 监听视频播放结束事件
+            animation1.addEventListener('ended', handleAnimation1End);
+            animation2.addEventListener('ended', handleAnimation2End);
+        }
+
+        // 页面加载后开始交互
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                startAIInteraction();
+                setupAnimationRotation();
+            }, 100);
+        });
+
+        // 监听窗口大小变化和滚动，更新卡片最大高度
+        window.addEventListener('resize', () => {
+            updateCardMaxHeight();
+        });
+
+        // 监听 input 高度变化（图片预览等）
+        const inputContainer = document.querySelector('.input-container');
+        if (inputContainer) {
+            const resizeObserver = new ResizeObserver(() => {
+                updateCardMaxHeight();
+            });
+            resizeObserver.observe(inputContainer);
+        }
+    </script>
+</body>
+</html>
+
