@@ -143,6 +143,621 @@
             color: #1a73e8;
         }
 
+        /* AI方案卡片 */
+        .solution-card {
+            padding: 0;
+            margin-top: 16px;
+        }
+
+        .solution-card h4 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .solution-items {
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .solution-items p {
+            margin: 12px 0;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .solution-section {
+            margin: 20px 0;
+        }
+
+        .solution-section-title {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .solution-detail {
+            margin: 8px 0;
+            padding-left: 16px;
+            color: #555;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .cost-note {
+            padding: 16px 0;
+            margin: 16px 0;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #666;
+        }
+
+        .coffee-button {
+            width: 100%;
+            background: #000;
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .coffee-button:hover {
+            background: #333;
+            transform: scale(1.02);
+        }
+
+        /* 支付弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 1000px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .modal-logo {
+            font-size: 28px;
+            font-weight: 600;
+            font-style: italic;
+            color: #000;
+        }
+
+        .modal-close {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .modal-close:hover {
+            background: #f5f5f5;
+        }
+
+        .modal-body {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            min-height: 600px;
+        }
+
+        /* 左侧订单摘要 */
+        .order-summary {
+            background: #f9f9f9;
+            padding: 80px 48px 48px;
+        }
+
+        .plan-title {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        .price-section {
+            margin-bottom: 40px;
+        }
+
+        .price-large {
+            font-size: 56px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .period-text {
+            font-size: 18px;
+            color: #666;
+            margin-left: 4px;
+        }
+
+        .plan-details {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .plan-item {
+            margin-bottom: 8px;
+        }
+
+        .plan-item-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .plan-item-desc {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .plan-item-price {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            float: right;
+        }
+
+        .billing-note {
+            font-size: 13px;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        .divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 20px 0;
+        }
+
+        .promo-code {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-size: 15px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .promo-code:hover {
+            background: #f5f5f5;
+        }
+
+        .total-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .total-label {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .total-price {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        /* 右侧支付表单 */
+        .payment-section {
+            padding: 80px 48px 48px;
+        }
+
+        .link-pay-button {
+            width: 100%;
+            background: #00D66F;
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .link-pay-button:hover {
+            background: #00C266;
+        }
+
+        .or-divider {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            margin: 24px 0;
+            position: relative;
+        }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: #e0e0e0;
+        }
+
+        .or-divider::before {
+            left: 0;
+        }
+
+        .or-divider::after {
+            right: 0;
+        }
+
+        .card-number-field {
+            position: relative;
+        }
+
+        .card-icons {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 4px;
+        }
+
+        .card-icon {
+            width: 28px;
+            height: 18px;
+            background: #ddd;
+            border-radius: 3px;
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .cvc-field {
+            position: relative;
+        }
+
+        .cvc-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .country-select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #333;
+            background: #f9f9f9;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .country-select:focus {
+            outline: none;
+            border-color: #1a73e8;
+            background: white;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .checkbox-label a {
+            color: #1a73e8;
+            text-decoration: none;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #333;
+            transition: all 0.3s;
+            background: #f9f9f9;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #8B5CF6;
+            background: white;
+        }
+
+        .card-input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .submit-button {
+            width: 100%;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-button:hover {
+            background: #1557b0;
+        }
+
+        .terms-text {
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            margin-top: 16px;
+            line-height: 1.6;
+        }
+
+        /* 挽留弹窗 */
+        .retention-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .retention-modal.show {
+            display: flex;
+        }
+
+        .retention-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s ease;
+            padding: 48px;
+            position: relative;
+        }
+
+        .retention-close-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            width: 40px;
+            height: 40px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 24px;
+            color: #666;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .retention-close-btn:hover {
+            background: #e0e0e0;
+            transform: rotate(90deg);
+        }
+
+        .retention-header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding-right: 40px;
+        }
+
+        .retention-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+
+        .retention-subtitle {
+            font-size: 16px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .case-item {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .case-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .case-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .case-info {
+            padding: 16px;
+            background: white;
+        }
+
+        .case-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .case-desc {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .retention-actions {
+            display: flex;
+            gap: 16px;
+            margin-top: 32px;
+        }
+
+        .retention-button {
+            flex: 1;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+
+        .retention-continue {
+            background: #000;
+            color: white;
+        }
+
+        .retention-continue:hover {
+            background: #333;
+            transform: scale(1.02);
+        }
+
+        .retention-close {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .retention-close:hover {
+            background: #e0e0e0;
+        }
+
         /* 响应式 */
         @media (max-width: 768px) {
             .message-content {
@@ -153,6 +768,31 @@
                 bottom: 20px;
                 right: 20px;
             }
+
+            .modal-content {
+                max-width: 100%;
+            }
+
+            .modal-body {
+                grid-template-columns: 1fr;
+            }
+
+            .order-summary,
+            .payment-section {
+                padding: 40px 24px;
+            }
+
+            .retention-content {
+                padding: 32px 24px;
+            }
+
+            .cases-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .retention-actions {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
@@ -162,6 +802,172 @@
     </div>
 
     <button class="skip-button" id="skipButton">跳过对话 →</button>
+
+    <!-- 支付弹窗 -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-logo">wegic</div>
+                <button class="modal-close" id="closeModal">×</button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- 左侧订单摘要 -->
+                <div class="order-summary">
+                    <div class="plan-title">Subscribe to Wegic Basic Monthly Plan</div>
+                    
+                    <div class="price-section">
+                        <span class="price-large">$2.99</span>
+                        <span class="period-text">per<br>month</span>
+                    </div>
+
+                    <div class="plan-details">
+                        <div class="plan-item">
+                            <div>
+                                <div class="plan-item-title">Wegic Basic Monthly Plan</div>
+                                <div class="plan-item-price">$2.99</div>
+                            </div>
+                            <div class="plan-item-desc">Start building beautiful websites with AI</div>
+                            <div class="billing-note">Billed monthly</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="promo-code" id="promoCode">
+                        <span>Add promotion code</span>
+                        <span>+</span>
+                    </div>
+
+                    <div class="total-section">
+                        <div class="total-label">Total due today</div>
+                        <div class="total-price">$2.99</div>
+                    </div>
+                </div>
+
+                <!-- 右侧支付表单 -->
+                <div class="payment-section">
+                    <button class="link-pay-button" id="linkPayButton">
+                        用 ◉ link 支付
+                    </button>
+
+                    <div class="or-divider">OR</div>
+
+                    <form id="paymentForm">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="input-field" placeholder="yu.jiang@js.design" id="emailInput" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Payment method</label>
+                            <div style="margin-bottom: 8px; font-size: 13px; color: #999;">Card information</div>
+                            
+                            <div class="card-number-field">
+                                <input type="text" class="input-field" placeholder="1234 1234 1234 1234" id="cardNumber" maxlength="19" required>
+                                <div class="card-icons">
+                                    <div class="card-icon" style="background: linear-gradient(45deg, #FF6B00, #FF8500);">JCB</div>
+                                    <div class="card-icon" style="background: linear-gradient(45deg, #1A1F71, #0066B2);">VISA</div>
+                                    <div class="card-icon" style="background: linear-gradient(45deg, #EB001B, #F79E1B);">MC</div>
+                                </div>
+                            </div>
+
+                            <div class="card-input-group" style="margin-top: 8px;">
+                                <input type="text" class="input-field" placeholder="MM / YY" id="expiryDate" maxlength="7" required>
+                                <div class="cvc-field">
+                                    <input type="text" class="input-field" placeholder="CVC" id="cvc" maxlength="3" required>
+                                    <div class="cvc-icon">💳</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Cardholder name</label>
+                            <input type="text" class="input-field" placeholder="Full name on card" id="cardholderName" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Country or region</label>
+                            <select class="country-select" id="country" required>
+                                <option value="">Select country</option>
+                                <option value="US">United States</option>
+                                <option value="JP">Japan</option>
+                                <option value="CN">China</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="CA">Canada</option>
+                                <option value="AU">Australia</option>
+                            </select>
+                        </div>
+
+                        <div class="checkbox-group">
+                            <input type="checkbox" class="checkbox" id="saveInfo">
+                            <label class="checkbox-label" for="saveInfo">
+                                Save my information for faster checkout<br>
+                                <span style="color: #999;">Pay securely at Wegic.ai and everywhere <a href="#">Link</a> is accepted.</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="submit-button">
+                            Subscribe
+                        </button>
+
+                        <div class="terms-text">
+                            By subscribing, you authorize Wegic.ai to charge you<br>
+                            for future payments in accordance with <a href="#">their terms</a> until you cancel.
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 挽留弹窗 -->
+    <div class="retention-modal" id="retentionModal">
+        <div class="retention-content">
+            <button class="retention-close-btn" id="retentionCloseBtn">×</button>
+            <div class="retention-header">
+                <div class="retention-title">🎨 等等！看看我们为客户打造的作品</div>
+                <div class="retention-subtitle">
+                    这些都是用 Wegic AI 制作的真实案例，专业品质，仅需一杯咖啡的价格
+                </div>
+            </div>
+
+            <div class="cases-grid">
+                <div class="case-item">
+                    <img src="case1.png" alt="Case 1" class="case-image">
+                    <div class="case-info">
+                        <div class="case-name">电商平台</div>
+                        <div class="case-desc">现代化购物体验</div>
+                    </div>
+                </div>
+
+                <div class="case-item">
+                    <img src="case2.png" alt="Case 2" class="case-image">
+                    <div class="case-info">
+                        <div class="case-name">餐厅官网</div>
+                        <div class="case-desc">精美视觉设计</div>
+                    </div>
+                </div>
+
+                <div class="case-item">
+                    <img src="case3.png" alt="Case 3" class="case-image">
+                    <div class="case-info">
+                        <div class="case-name">作品集网站</div>
+                        <div class="case-desc">专业展示平台</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="retention-actions">
+                <button class="retention-button retention-continue" id="retentionContinue">
+                    我要制作这样的网站 - 仅需 $2.99
+                </button>
+                <button class="retention-button retention-close" id="retentionClose">
+                    残忍离开
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script>
         const chatContainer = document.getElementById('chatContainer');
@@ -198,9 +1004,50 @@
             },
             {
                 type: 'ai',
-                text: '完美！开始为你打造专业作品集 🚀\n\n让我先为你展示一些类似风格的案例，看看效果...',
+                text: '完美！开始为你打造专业作品集 🚀\n\n让我为您规划网站方案...',
                 delay: 2000,
-                typing: true,
+                typing: true
+            },
+            {
+                type: 'ai',
+                html: `
+                    <div class="solution-card">
+                        <h4>📋 根据您的需求，我为您规划的网站方案：</h4>
+                        
+                        <div class="solution-items">
+                            <p><strong>网站类型：</strong>专业的个人作品集网站</p>
+                            <p><strong>核心页面结构：</strong></p>
+                            <div class="solution-detail">
+                                • 首页 - 动态欢迎界面，展示您的核心技能和个人品牌<br>
+                                • 关于页 - 深度介绍您的背景、技能栈和设计理念<br>
+                                • 作品集页 - 10个精选项目，每个项目配详细说明和演示<br>
+                                • 联系方式 - 社交媒体链接和在线留言表单
+                            </div>
+                            <p><strong>设计风格：</strong>现代专业、简约大气、响应式布局、深色/浅色主题切换</p>
+                            <p><strong>技术实现：</strong>流畅的页面动画、快速加载优化、SEO友好结构</p>
+                        </div>
+
+                        <div class="solution-section">
+                            <div class="solution-section-title">✨ 我们的AI团队会为您服务：</div>
+                            <div class="solution-detail">
+                                • Kimmy - 设计师AI，负责视觉呈现和美学设计<br>
+                                • Turi - 开发AI，实现所有交互功能和动画效果<br>
+                                • Timmy - 内容AI，优化文案和用户体验
+                            </div>
+                        </div>
+
+                        <div class="cost-note">
+                            嘿！跟您说个实话～为了让您的网站真的能惊艳到所有人，我和团队会全力以赴，用最顶尖的AI技术来打造！这背后需要的算力和成本确实不低。<br><br>
+                            但是！每次看到大家的创意变成现实的那一刻，我们就觉得一切都超值！所以我们决定，就收一杯咖啡的钱，让每个有梦想的人都能拥有自己的专业网站。这样想想是不是很棒？✨
+                        </div>
+
+                        <button class="coffee-button" onclick="openPaymentModal()">
+                            仅需 $2.99 - 开始制作我的网站
+                        </button>
+                    </div>
+                `,
+                delay: 3000,
+                typing: false,
                 isLast: true
             }
         ];
@@ -215,7 +1062,7 @@
         }
 
         // 创建消息元素
-        function createMessage(type, text) {
+        function createMessage(type, text, html) {
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${type}`;
 
@@ -229,16 +1076,21 @@
             const content = document.createElement('div');
             content.className = 'message-content';
             
-            // 处理换行和加粗
-            const formattedText = text
-                .split('\n')
-                .map(line => {
-                    // 处理加粗标记
-                    return line.replace(/<strong>(.*?)<\/strong>/g, '<strong>$1</strong>');
-                })
-                .join('<br>');
-            
-            content.innerHTML = formattedText;
+            // 如果有HTML内容，直接使用
+            if (html) {
+                content.innerHTML = html;
+            } else {
+                // 处理换行和加粗
+                const formattedText = text
+                    .split('\n')
+                    .map(line => {
+                        // 处理加粗标记
+                        return line.replace(/<strong>(.*?)<\/strong>/g, '<strong>$1</strong>');
+                    })
+                    .join('<br>');
+                
+                content.innerHTML = formattedText;
+            }
 
             if (type === 'ai') {
                 messageDiv.appendChild(avatar);
@@ -298,11 +1150,11 @@
                 await new Promise(resolve => setTimeout(resolve, conv.delay));
                 
                 // 创建并添加消息
-                const messageEl = createMessage(conv.type, conv.text);
+                const messageEl = createMessage(conv.type, conv.text, conv.html);
                 chatContainer.appendChild(messageEl);
                 
                 // 如果是AI消息且需要打字效果
-                if (conv.type === 'ai' && conv.typing) {
+                if (conv.type === 'ai' && conv.typing && conv.text) {
                     const contentEl = messageEl.querySelector('.message-content');
                     await typeText(contentEl, conv.text, 20);
                 }
@@ -317,12 +1169,37 @@
                 if (conv.isLast) {
                     // 保存对话历史
                     saveConversationHistory();
-                    
-                    // 等待2秒后自动跳转
-                    await new Promise(resolve => setTimeout(resolve, 2000));
-                    window.location.href = '注册后展示价值页面.html';
+                    // 不再自动跳转，等待用户点击按钮
                 }
             }
+        }
+
+        // 打开支付弹窗
+        function openPaymentModal() {
+            document.getElementById('paymentModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // 关闭支付弹窗（先显示挽留弹窗）
+        function closePaymentModal() {
+            // 先隐藏支付弹窗
+            document.getElementById('paymentModal').classList.remove('show');
+            // 显示挽留弹窗
+            document.getElementById('retentionModal').classList.add('show');
+            // body保持禁止滚动
+        }
+
+        // 真正关闭所有弹窗
+        function closeAllModals() {
+            document.getElementById('paymentModal').classList.remove('show');
+            document.getElementById('retentionModal').classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
+        // 从挽留弹窗返回支付弹窗
+        function backToPayment() {
+            document.getElementById('retentionModal').classList.remove('show');
+            document.getElementById('paymentModal').classList.add('show');
         }
 
         // 显示跳过按钮
@@ -330,10 +1207,74 @@
             skipButton.classList.add('show');
         }, 3000);
 
-        // 跳过按钮点击
+        // 跳过按钮点击（修改后跳过直接显示方案）
         skipButton.addEventListener('click', () => {
+            // 直接跳到最后，显示所有对话
+            chatContainer.innerHTML = '';
+            conversations.forEach(conv => {
+                const messageEl = createMessage(conv.type, conv.text, conv.html);
+                chatContainer.appendChild(messageEl);
+            });
+            skipButton.style.display = 'none';
             saveConversationHistory();
-            window.location.href = '注册后展示价值页面.html';
+        });
+
+        // 关闭支付弹窗（触发挽留弹窗）
+        document.getElementById('closeModal').addEventListener('click', closePaymentModal);
+
+        // Link支付按钮
+        document.getElementById('linkPayButton').addEventListener('click', () => {
+            alert('Link 支付功能开发中...\n\n实际应用中会集成 Link 支付流程');
+        });
+
+        // 优惠码
+        document.getElementById('promoCode').addEventListener('click', () => {
+            const code = prompt('Enter promotion code:');
+            if (code) {
+                alert('Validating code: ' + code + '\n\n(实际应用中会验证优惠码)');
+            }
+        });
+
+        // 挽留弹窗 - 继续支付
+        document.getElementById('retentionContinue').addEventListener('click', backToPayment);
+
+        // 挽留弹窗 - 残忍离开
+        document.getElementById('retentionClose').addEventListener('click', closeAllModals);
+
+        // 挽留弹窗 - 右上角关闭按钮
+        document.getElementById('retentionCloseBtn').addEventListener('click', closeAllModals);
+
+        // 卡号格式化
+        document.getElementById('cardNumber').addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\s/g, '');
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        });
+
+        // 有效期格式化
+        document.getElementById('expiryDate').addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\s/g, '').replace(/\//g, '');
+            if (value.length >= 2) {
+                e.target.value = value.slice(0, 2) + ' / ' + value.slice(2, 4);
+            } else {
+                e.target.value = value;
+            }
+        });
+
+        // 表单提交
+        document.getElementById('paymentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // 模拟支付处理
+            const submitBtn = e.target.querySelector('.submit-button');
+            submitBtn.textContent = '处理中...';
+            submitBtn.disabled = true;
+            
+            setTimeout(() => {
+                alert('✅ 支付成功！\n\n开始为您生成专业网站...');
+                // 支付成功后跳转到生成界面
+                window.location.href = '生成界面.html';
+            }, 2000);
         });
 
         // 开始播放对话
@@ -341,4 +1282,5 @@
     </script>
 </body>
 </html>
+
 
